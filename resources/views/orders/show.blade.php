@@ -1,0 +1,187 @@
+@extends('layouts.app')
+
+@section('title', 'Order ' . $order->order_no . ' - ' . config('app.name'))
+
+@section('content')
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h2 class="fw-bold mb-0">Order Details: {{ $order->order_no }}</h2>
+        <p class="text-muted mb-0">View order summary and manage ordered products.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ route('orders.edit', $order) }}" class="btn btn-outline-primary btn-sm">Edit Order</a>
+        <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary btn-sm">Back to Orders</a>
+    </div>
+</div>
+
+<!-- Order & Customer Information -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold">Order Information</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Order No</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ $order->order_no }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Order Date</dt>
+                    <dd class="col-sm-8">{{ $order->order_date->format('d M Y') }} ({{ $order->order_date->format('Y-m-d') }})</dd>
+
+                    <dt class="col-sm-4 text-muted">Status</dt>
+                    <dd class="col-sm-8 mb-0">
+                        <span class="badge {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
+                            {{ $order->status }}
+                        </span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold">Customer Information</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Name</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ $order->customer->name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dd class="col-sm-8">{{ $order->customer->email }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Phone</dt>
+                    <dd class="col-sm-8 mb-0">{{ $order->customer->phone }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Form -->
+<div class="card mb-4">
+    <div class="card-header bg-white fw-bold">Add Product to Order</div>
+    <div class="card-body">
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form action="{{ route('orders.products.add', $order) }}" method="POST" class="row g-3 align-items-end" novalidate>
+            @csrf
+            <div class="col-md-7">
+                <label for="product_id" class="form-label fw-semibold">Product</label>
+                <select id="product_id" name="product_id" class="form-select @error('product_id') is-invalid @enderror">
+                    <option value="">-- Select Product --</option>
+                    @foreach ($products as $product)
+                        <option value="{{ $product->id }}" {{ old('product_id') == $product->id ? 'selected' : '' }}>
+                            {{ $product->name }} — {{ $product->category->name }} (RM {{ number_format($product->price, 2) }})
+                        </option>
+                    @endforeach
+                </select>
+                @error('product_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-md-3">
+                <label for="quantity" class="form-label fw-semibold">Quantity</label>
+                <input type="number"
+                       id="quantity"
+                       name="quantity"
+                       min="1"
+                       class="form-control @error('quantity') is-invalid @enderror"
+                       value="{{ old('quantity', 1) }}">
+                @error('quantity')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-primary">+ Add Item</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Ordered Products Table -->
+<div class="card">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">Ordered Products</h5>
+        <span class="badge bg-primary">{{ $order->products->count() }} item(s)</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th class="text-end">Unit Price (RM)</th>
+                        <th style="width: 210px;">Quantity</th>
+                        <th class="text-end">Line Total (RM)</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($order->products as $item)
+                        @php
+                            $lineTotal = (float) $item->price * (int) $item->pivot->quantity;
+                        @endphp
+                        <tr>
+                            <td>{{ $loop->iteration }}</td>
+                            <td class="fw-semibold">{{ $item->name }}</td>
+                            <td>
+                                <span class="badge bg-secondary">{{ $item->category->name }}</span>
+                            </td>
+                            <td class="text-end">RM {{ number_format($item->price, 2) }}</td>
+                            <td>
+                                <form action="{{ route('orders.products.update', [$order, $item]) }}" method="POST" class="d-flex gap-1 align-items-center">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="number"
+                                           name="quantity"
+                                           min="1"
+                                           value="{{ $item->pivot->quantity }}"
+                                           class="form-control form-control-sm"
+                                           style="width: 75px;">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Update</button>
+                                </form>
+                            </td>
+                            <td class="text-end fw-semibold">RM {{ number_format($lineTotal, 2) }}</td>
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteConfirmModal"
+                                        data-delete-url="{{ route('orders.products.remove', [$order, $item]) }}"
+                                        data-delete-label="'{{ $item->name }}' from Order '{{ $order->order_no }}'">
+                                    Remove
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No products have been added to this order yet. Use the form above to add products.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="5" class="text-end fs-5">Order Grand Total:</th>
+                        <th class="text-end fs-5 text-primary">RM {{ number_format($grandTotal, 2) }}</th>
+                        <th></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection
