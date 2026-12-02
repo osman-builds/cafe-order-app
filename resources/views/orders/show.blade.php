@@ -29,10 +29,19 @@
                     <dd class="col-sm-8">{{ $order->order_date->format('d M Y') }} ({{ $order->order_date->format('Y-m-d') }})</dd>
 
                     <dt class="col-sm-4 text-muted">Status</dt>
-                    <dd class="col-sm-8 mb-0">
-                        <span class="badge rounded-pill {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
+                    <dd class="col-sm-8 mb-0 d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge rounded-pill {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Ready' ? 'bg-primary' : ($order->status === 'Preparing' ? 'bg-info text-dark' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger'))) }}">
                             {{ $order->status }}
                         </span>
+                        <form action="{{ route('orders.status', $order) }}" method="POST" class="d-inline-flex gap-1">
+                            @csrf
+                            @method('PATCH')
+                            <select name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                                @foreach (['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'] as $st)
+                                    <option value="{{ $st }}" {{ $order->status === $st ? 'selected' : '' }}>Move: {{ $st }}</option>
+                                @endforeach
+                            </select>
+                        </form>
                     </dd>
                 </dl>
             </div>
@@ -80,7 +89,7 @@
                     <option value="">-- Select Product --</option>
                     @foreach ($products as $product)
                         <option value="{{ $product->id }}" {{ old('product_id') == $product->id ? 'selected' : '' }}>
-                            {{ $product->name }} — {{ $product->category->name }} (RM {{ number_format($product->price, 2) }})
+                            {{ $product->name }} — {{ $product->category->name }} (${{ number_format($product->price, 2) }})
                         </option>
                     @endforeach
                 </select>
@@ -123,9 +132,9 @@
                         <th>#</th>
                         <th>Product</th>
                         <th>Category</th>
-                        <th class="text-end">Unit Price (RM)</th>
+                        <th class="text-end">Unit Price (USD)</th>
                         <th style="width: 210px;">Quantity</th>
-                        <th class="text-end">Line Total (RM)</th>
+                        <th class="text-end">Line Total (USD)</th>
                         <th class="text-end">Action</th>
                     </tr>
                 </thead>
@@ -145,7 +154,7 @@
                             <td>
                                 <span class="badge bg-secondary rounded-pill">{{ $item->category->name }}</span>
                             </td>
-                            <td class="text-end">RM {{ number_format($item->price, 2) }}</td>
+                            <td class="text-end">${{ number_format($item->price, 2) }}</td>
                             <td>
                                 <form action="{{ route('orders.products.update', [$order, $item]) }}" method="POST" class="d-flex gap-1 align-items-center">
                                     @csrf
@@ -159,7 +168,7 @@
                                     <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3">Update</button>
                                 </form>
                             </td>
-                            <td class="text-end fw-semibold">RM {{ number_format($lineTotal, 2) }}</td>
+                            <td class="text-end fw-semibold">${{ number_format($lineTotal, 2) }}</td>
                             <td class="text-end">
                                 <button type="button"
                                         class="btn btn-sm btn-outline-danger rounded-pill px-3"
@@ -181,8 +190,8 @@
                 </tbody>
                 <tfoot class="table-light">
                     <tr>
-                        <th colspan="5" class="text-end fs-5">Order Grand Total:</th>
-                        <th class="text-end fs-5" style="color:#c86d3b;">RM {{ number_format($grandTotal, 2) }}</th>
+                        <th colspan="5" class="text-end fs-5">Order Grand Total (USD):</th>
+                        <th class="text-end fs-5" style="color:#c86d3b;">${{ number_format($grandTotal, 2) }}</th>
                         <th></th>
                     </tr>
                 </tfoot>

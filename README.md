@@ -16,7 +16,7 @@
 ### 1. Interactive Live Web App (`/docs` · GitHub Pages)
 A zero-backend interactive showcase persisted in `localStorage` so anyone can test all 4 workflows directly in the browser:
 - **Customer Storefront**: Editorial hero, live search & category filter pills, drink size/milk/sweetness customizer modal, slide-over shopping bag, promo codes (`EMBER10`, `BREW15`, `SAVE5`), and a live 4-step **Barista Order Tracker**.
-- **Cashier POS Terminal**: Split-screen register with touch photo tiles, walk-in/member selector, Dine-In vs. Takeaway toggle, 10% staff discount, 6% SST tax engine, cash change calculator, and printable thermal receipts.
+- **Cashier POS Terminal**: Split-screen register with touch photo tiles, walk-in/member selector, Dine-In vs. Takeaway toggle, 10% staff discount, 8% sales tax engine (USD), cash change calculator, and printable thermal receipts.
 - **Kitchen & Barista Kanban Board**: Real-time ticket progression across `Pending` → `Preparing` → `Ready` → `Completed`.
 - **Admin Studio & Analytics**: Gross revenue KPIs, Chart.js category revenue & top-selling product charts, dark/light theme toggle, and full CRUD for Products (with live image URL preview), Categories, Customers, and Orders.
 

@@ -15,6 +15,8 @@ class Order extends Model
         'order_no',
         'order_date',
         'status',
+        'order_type',
+        'notes',
         'customer_id',
     ];
 

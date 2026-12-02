@@ -22,7 +22,7 @@
                         <th>#</th>
                         <th>Item</th>
                         <th>Category</th>
-                        <th class="text-end">Price (RM)</th>
+                        <th class="text-end">Price (USD)</th>
                         <th class="text-center">Stock</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -49,7 +49,7 @@
                             <td>
                                 <span class="badge bg-secondary rounded-pill">{{ $product->category->name }}</span>
                             </td>
-                            <td class="text-end fw-semibold">RM {{ number_format($product->price, 2) }}</td>
+                            <td class="text-end fw-semibold">${{ number_format($product->price, 2) }}</td>
                             <td class="text-center">
                                 <span class="badge rounded-pill {{ $product->stock > 15 ? 'bg-success' : 'bg-warning text-dark' }}">
                                     {{ $product->stock }}

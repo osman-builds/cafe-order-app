@@ -33,8 +33,8 @@
                 <p class="text-muted mb-4">{{ $product->description ?: 'Crafted fresh to order using specialty-grade ingredients.' }}</p>
                 <div class="row g-3">
                     <div class="col-6 col-sm-4">
-                        <div class="text-muted small">Unit Price</div>
-                        <div class="fw-bold fs-4" style="color:#c86d3b;">RM {{ number_format($product->price, 2) }}</div>
+                        <div class="text-muted small">Unit Price (USD)</div>
+                        <div class="fw-bold fs-4" style="color:#c86d3b;">${{ number_format($product->price, 2) }}</div>
                     </div>
                     <div class="col-6 col-sm-4">
                         <div class="text-muted small">Available Stock</div>

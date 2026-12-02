@@ -11,6 +11,8 @@ use Illuminate\View\View;
 
 class OrderController extends Controller
 {
+    public const STATUSES = ['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
+
     public function index(): View
     {
         $orders = Order::with('customer')
@@ -19,6 +21,27 @@ class OrderController extends Controller
             ->paginate(10);
 
         return view('orders.index', compact('orders'));
+    }
+
+    public function kitchen(): View
+    {
+        $orders = Order::with(['customer', 'products.category'])
+            ->whereIn('status', ['Pending', 'Preparing', 'Ready', 'Completed'])
+            ->latest()
+            ->get();
+
+        return view('orders.kitchen', compact('orders'));
+    }
+
+    public function updateStatus(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:'.implode(',', self::STATUSES)],
+        ]);
+
+        $order->update(['status' => $validated['status']]);
+
+        return back()->with('success', "Order {$order->order_no} moved to {$validated['status']}.");
     }
 
     public function create(): View
@@ -33,7 +56,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'order_no' => ['required', 'string', 'max:50', 'unique:orders,order_no'],
             'order_date' => ['required', 'date'],
-            'status' => ['required', 'in:Pending,Completed,Cancelled'],
+            'status' => ['required', 'in:'.implode(',', self::STATUSES)],
             'customer_id' => ['required', 'exists:customers,id'],
         ]);
 
@@ -67,7 +90,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'order_no' => ['required', 'string', 'max:50', 'unique:orders,order_no,'.$order->id],
             'order_date' => ['required', 'date'],
-            'status' => ['required', 'in:Pending,Completed,Cancelled'],
+            'status' => ['required', 'in:'.implode(',', self::STATUSES)],
             'customer_id' => ['required', 'exists:customers,id'],
         ]);
 

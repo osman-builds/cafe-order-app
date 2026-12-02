@@ -12,19 +12,19 @@ class CategorySeeder extends Seeder
         $categories = [
             [
                 'name' => 'Hot Coffee',
-                'description' => 'Freshly brewed espresso-based hot coffee beverages.',
+                'description' => 'Small-batch roasted espresso and velvety steamed milk beverages.',
             ],
             [
                 'name' => 'Iced Coffee',
-                'description' => 'Chilled espresso, cold brew, and signature iced coffee drinks.',
+                'description' => 'Chilled espresso, slow-steeped cold brews, and signature iced coffees.',
             ],
             [
                 'name' => 'Tea & Matcha',
-                'description' => 'Artisanal loose-leaf teas and ceremonial Japanese matcha lattes.',
+                'description' => 'Ceremonial stone-ground matcha lattes and botanical loose-leaf teas.',
             ],
             [
                 'name' => 'Pastries & Cakes',
-                'description' => 'Freshly baked croissants, brownies, and artisan slices of cake.',
+                'description' => 'Freshly baked laminated croissants, fudge brownies, and artisan cakes.',
             ],
         ];
 

@@ -25,7 +25,7 @@
                     <tr>
                         <th>#</th>
                         <th>Product Name</th>
-                        <th class="text-end">Price (RM)</th>
+                        <th class="text-end">Price (USD)</th>
                         <th class="text-center">Stock</th>
                         <th class="text-end">Action</th>
                     </tr>
@@ -35,7 +35,7 @@
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td class="fw-semibold">{{ $product->name }}</td>
-                            <td class="text-end">RM {{ number_format($product->price, 2) }}</td>
+                            <td class="text-end">${{ number_format($product->price, 2) }}</td>
                             <td class="text-center">{{ $product->stock }}</td>
                             <td class="text-end">
                                 <a href="{{ route('products.show', $product) }}" class="btn btn-sm btn-outline-info">View</a>

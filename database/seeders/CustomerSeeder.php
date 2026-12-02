@@ -13,27 +13,27 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'Abdullahi Osman',
                 'email' => 'abdullahi.osman@example.com',
-                'phone' => '+60 12-345 6789',
+                'phone' => '+1 (555) 234-5678',
             ],
             [
                 'name' => 'Amara Okafor',
                 'email' => 'amara.okafor@example.com',
-                'phone' => '+60 13-456 7890',
+                'phone' => '+1 (555) 345-6789',
             ],
             [
                 'name' => 'Liam Carter',
                 'email' => 'liam.carter@example.com',
-                'phone' => '+60 14-567 8901',
+                'phone' => '+1 (555) 456-7890',
             ],
             [
                 'name' => 'Sofia Morales',
                 'email' => 'sofia.morales@example.com',
-                'phone' => '+60 16-678 9012',
+                'phone' => '+1 (555) 567-8901',
             ],
             [
                 'name' => 'Kwame Mensah',
                 'email' => 'kwame.mensah@example.com',
-                'phone' => '+60 17-789 0123',
+                'phone' => '+1 (555) 678-9012',
             ],
         ];
 

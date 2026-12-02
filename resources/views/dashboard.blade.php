@@ -5,10 +5,11 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
-        <h2 class="fw-bold mb-0">Roastery Studio Dashboard</h2>
-        <p class="text-muted mb-0">Live operational metrics, revenue performance, and customer order insights.</p>
+        <h2 class="fw-bold mb-0">Studio Dashboard</h2>
+        <p class="text-muted mb-0">Live operational metrics, USD revenue performance, and customer order insights.</p>
     </div>
     <div class="d-flex gap-2">
+        <a href="{{ route('orders.kitchen') }}" class="btn btn-warning rounded-pill px-3 fw-semibold text-dark">Cashier &amp; Kitchen Board</a>
         <a href="{{ route('orders.create') }}" class="btn btn-primary rounded-pill px-3">+ New Order</a>
         @can('create', App\Models\Product::class)
             <a href="{{ route('products.create') }}" class="btn btn-outline-secondary rounded-pill px-3">+ New Product</a>
@@ -21,8 +22,8 @@
     <div class="col-sm-6 col-xl-4">
         <div class="card summary-card h-100">
             <div class="card-body">
-                <div class="text-muted small text-uppercase fw-semibold">Gross Revenue (Active Orders)</div>
-                <div class="display-6 fw-bold mt-1" style="color:#c86d3b;">RM {{ number_format($totalRevenue ?? 0, 2) }}</div>
+                <div class="text-muted small text-uppercase fw-semibold">Gross Revenue (USD)</div>
+                <div class="display-6 fw-bold mt-1" style="color:#c86d3b;">${{ number_format($totalRevenue ?? 0, 2) }}</div>
                 <div class="small text-muted mt-1">Across {{ $totalOrders }} recorded orders</div>
             </div>
         </div>
@@ -79,7 +80,7 @@
                             <tr>
                                 <th>Product</th>
                                 <th>Category</th>
-                                <th class="text-end">Price</th>
+                                <th class="text-end">Price (USD)</th>
                                 <th class="text-center">Orders Count</th>
                             </tr>
                         </thead>
@@ -102,7 +103,7 @@
                                         </div>
                                     </td>
                                     <td><span class="badge bg-secondary rounded-pill">{{ $product->category->name }}</span></td>
-                                    <td class="text-end fw-semibold">RM {{ number_format($product->price, 2) }}</td>
+                                    <td class="text-end fw-semibold">${{ number_format($product->price, 2) }}</td>
                                     <td class="text-center">
                                         <span class="badge bg-primary rounded-pill px-3">{{ $product->orders_count }}</span>
                                     </td>

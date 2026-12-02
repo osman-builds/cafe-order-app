@@ -187,11 +187,11 @@ class CafeOrderSystemTest extends TestCase
             'quantity' => 3,
         ]);
 
-        // Grand total rendered on show page
+        // Grand total rendered on show page in USD
         $expectedGrandTotal = number_format(($product1->price * 3) + ($product2->price * 1), 2);
         $this->actingAs($cashier)->get("/orders/{$order->id}")
             ->assertStatus(200)
-            ->assertSee("RM {$expectedGrandTotal}");
+            ->assertSee('$'.$expectedGrandTotal);
 
         // Remove product
         $this->actingAs($cashier)->delete("/orders/{$order->id}/products/{$product2->id}")
@@ -201,5 +201,58 @@ class CafeOrderSystemTest extends TestCase
             'order_id' => $order->id,
             'product_id' => $product2->id,
         ]);
+    }
+
+    public function test_public_storefront_checkout_flows_from_cashier_to_kitchen(): void
+    {
+        $product1 = Product::firstOrFail();
+        $product2 = Product::skip(1)->firstOrFail();
+        $initialStock = $product1->stock;
+
+        // Public visitor sees ALL seeded menu items on /
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        foreach (Product::all() as $prod) {
+            $home->assertSee($prod->name);
+        }
+
+        // Public visitor submits cart checkout
+        $cartPayload = json_encode([
+            ['product_id' => $product1->id, 'quantity' => 2, 'options' => 'Large · Oat Milk'],
+            ['product_id' => $product2->id, 'quantity' => 1, 'options' => 'Warmed'],
+        ]);
+
+        $checkout = $this->post('/storefront/checkout', [
+            'customer_name' => 'Jordan Taylor',
+            'customer_email' => 'jordan.taylor@example.com',
+            'customer_phone' => '+1 (555) 999-1122',
+            'order_type' => 'Takeaway',
+            'notes' => 'Extra napkins please',
+            'cart_json' => $cartPayload,
+        ]);
+
+        $order = Order::latest('id')->firstOrFail();
+        $checkout->assertRedirect("/track/{$order->order_no}");
+        $this->assertEquals('Pending', $order->status);
+        $this->assertEquals($initialStock - 2, $product1->fresh()->stock);
+
+        // Public tracker displays order & USD total
+        $this->get("/track/{$order->order_no}")
+            ->assertStatus(200)
+            ->assertSee($order->order_no)
+            ->assertSee('1. With Cashier');
+
+        // Cashier sees order on Kitchen board & advances Pending -> Preparing -> Ready -> Completed
+        $cashier = User::where('email', 'cashier@uniten.edu.my')->firstOrFail();
+        $this->actingAs($cashier)->get('/kitchen')->assertStatus(200)->assertSee($order->order_no);
+
+        $this->actingAs($cashier)->patch("/orders/{$order->id}/status", ['status' => 'Preparing'])->assertRedirect();
+        $this->assertEquals('Preparing', $order->fresh()->status);
+
+        $this->actingAs($cashier)->patch("/orders/{$order->id}/status", ['status' => 'Ready'])->assertRedirect();
+        $this->assertEquals('Ready', $order->fresh()->status);
+
+        $this->actingAs($cashier)->patch("/orders/{$order->id}/status", ['status' => 'Completed'])->assertRedirect();
+        $this->assertEquals('Completed', $order->fresh()->status);
     }
 }

@@ -8,7 +8,10 @@
         <h2 class="fw-bold mb-0">Orders</h2>
         <p class="text-muted mb-0">Manage customer orders and ordered items.</p>
     </div>
-    <a href="{{ route('orders.create') }}" class="btn btn-primary">+ Add Order</a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('orders.kitchen') }}" class="btn btn-warning rounded-pill px-3 fw-semibold text-dark">Cashier &amp; Kitchen Board</a>
+        <a href="{{ route('orders.create') }}" class="btn btn-primary rounded-pill px-3">+ Add Order</a>
+    </div>
 </div>
 
 <div class="card">
@@ -34,7 +37,7 @@
                             <td>{{ $order->order_date->format('Y-m-d') }}</td>
                             <td>{{ $order->customer->name }}</td>
                             <td>
-                                <span class="badge {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
+                                <span class="badge rounded-pill {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Ready' ? 'bg-primary' : ($order->status === 'Preparing' ? 'bg-info text-dark' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger'))) }}">
                                     {{ $order->status }}
                                 </span>
                             </td>

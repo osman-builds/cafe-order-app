@@ -74,7 +74,7 @@
                             <select id="status"
                                     name="status"
                                     class="form-select @error('status') is-invalid @enderror">
-                                @foreach (['Pending', 'Completed', 'Cancelled'] as $status)
+                                @foreach (['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'] as $status)
                                     <option value="{{ $status }}" {{ old('status', $order->status) === $status ? 'selected' : '' }}>
                                         {{ $status }}
                                     </option>

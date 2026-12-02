@@ -59,7 +59,7 @@
                                name="phone"
                                class="form-control @error('phone') is-invalid @enderror"
                                value="{{ old('phone') }}"
-                               placeholder="e.g. 012-9876543">
+                               placeholder="e.g. +1 (555) 234-5678">
                         @error('phone')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror

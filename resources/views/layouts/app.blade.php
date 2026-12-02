@@ -20,7 +20,6 @@
             --eb-amber: #c86d3b;
             --eb-amber-hover: #b15b2c;
             --eb-crema: #fbf7f2;
-            --eb-sage: #3f624d;
         }
         body {
             background-color: var(--eb-crema);
@@ -38,7 +37,7 @@
             font-family: 'Playfair Display', serif;
         }
         .navbar-cafe {
-            background: rgba(28, 19, 14, 0.94);
+            background: rgba(28, 19, 14, 0.95);
             backdrop-filter: blur(12px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
@@ -51,7 +50,7 @@
         .navbar-cafe .nav-link {
             font-weight: 500;
             color: rgba(255, 255, 255, 0.78) !important;
-            padding: 0.5rem 0.9rem !important;
+            padding: 0.45rem 0.85rem !important;
             border-radius: 999px;
             transition: all 0.2s ease;
         }
@@ -97,7 +96,7 @@
             transform: scale(1.05);
         }
         .hero-banner {
-            background: linear-gradient(120deg, rgba(22, 14, 10, 0.88), rgba(44, 29, 21, 0.72)),
+            background: linear-gradient(120deg, rgba(22, 14, 10, 0.90), rgba(44, 29, 21, 0.72)),
                         url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=85') center/cover no-repeat;
             border-radius: 1.5rem;
             color: #fff;
@@ -132,17 +131,22 @@
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 ms-lg-3">
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('welcome') ? 'active' : '' }}" href="{{ route('welcome') }}">
-                                Storefront
+                                Storefront Menu
                             </a>
                         </li>
                         @auth
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('orders.kitchen') ? 'active' : '' }}" href="{{ route('orders.kitchen') }}">
+                                    Cashier &amp; Kitchen
+                                </a>
+                            </li>
                             <li class="nav-item">
                                 <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                                     Dashboard
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('orders.*') ? 'active' : '' }}" href="{{ route('orders.index') }}">
+                                <a class="nav-link {{ request()->routeIs('orders.*') && !request()->routeIs('orders.kitchen') ? 'active' : '' }}" href="{{ route('orders.index') }}">
                                     Orders
                                 </a>
                             </li>
@@ -167,21 +171,33 @@
                     </ul>
 
                     <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+                        @if (request()->routeIs('welcome'))
+                            <li class="nav-item">
+                                <button type="button"
+                                        class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold"
+                                        data-bs-toggle="offcanvas"
+                                        data-bs-target="#storefrontCartDrawer">
+                                    Cart (<span id="navbarCartCount">0</span>)
+                                </button>
+                            </li>
+                        @endif
+
                         <li class="nav-item">
                             <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-light rounded-pill px-3" title="Toggle Dark/Light Mode">
                                 <span id="themeToggleLabel">Dark</span>
                             </button>
                         </li>
+
                         @guest
                             @if (Route::has('login'))
                                 <li class="nav-item">
-                                    <a class="nav-link {{ request()->routeIs('login') ? 'active' : '' }}" href="{{ route('login') }}">{{ __('Login') }}</a>
+                                    <a class="nav-link {{ request()->routeIs('login') ? 'active' : '' }}" href="{{ route('login') }}">Staff Login</a>
                                 </li>
                             @endif
 
                             @if (Route::has('register'))
                                 <li class="nav-item">
-                                    <a class="btn btn-primary btn-sm rounded-pill px-3" href="{{ route('register') }}">{{ __('Register') }}</a>
+                                    <a class="btn btn-outline-light btn-sm rounded-pill px-3" href="{{ route('register') }}">{{ __('Register') }}</a>
                                 </li>
                             @endif
                         @else
@@ -228,7 +244,7 @@
         <footer class="site-footer py-4">
             <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-muted">
                 <div>
-                    <strong class="font-serif">{{ config('app.name', 'Ember & Brew') }}</strong> &middot; Specialty Coffee Roasters &amp; Artisanal Bakehouse
+                    <strong class="font-serif">{{ config('app.name', 'Ember & Brew') }}</strong> &middot; Specialty Coffee House &amp; Artisanal Bakery
                 </div>
                 <div>
                     Fullstack Portfolio Showcase by <strong>Abdullahi Osman</strong>
@@ -296,5 +312,6 @@
             }
         });
     </script>
+    @stack('scripts')
 </body>
 </html>

@@ -5,24 +5,24 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
-use App\Models\Category;
-use App\Models\Product;
+use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
-Route::get('/', function () {
-    $categories = Schema::hasTable('categories') ? Category::withCount('products')->get() : collect();
-    $featuredProducts = Schema::hasTable('products') ? Product::with('category')->take(8)->get() : collect();
-
-    return view('welcome', compact('categories', 'featuredProducts'));
-})->name('welcome');
+// Public Customer Storefront, Cart Checkout & Live Order Status Tracker
+Route::get('/', [StorefrontController::class, 'index'])->name('welcome');
+Route::post('/storefront/checkout', [StorefrontController::class, 'checkout'])->name('storefront.checkout');
+Route::get('/track/{order_no}', [StorefrontController::class, 'track'])->name('storefront.track');
 
 Auth::routes();
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/home', fn () => redirect()->route('dashboard'))->name('home');
+
+    // Cashier & Kitchen Preparation Board
+    Route::get('/kitchen', [OrderController::class, 'kitchen'])->name('orders.kitchen');
+    Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
 
     // Products (policy-protected in ProductController)
     Route::resource('products', ProductController::class);

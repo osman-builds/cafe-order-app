@@ -1,6 +1,6 @@
 // Ember & Brew — Fullstack Interactive Portfolio App Engine (LocalStorage + Chart.js)
 (function () {
-    const STORAGE_KEY = 'ember_brew_studio_v1';
+    const STORAGE_KEY = 'ember_brew_studio_usd_v2';
     const FALLBACK_IMG = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80';
 
     function cloneSeed() {
@@ -40,7 +40,7 @@
             promoCode: '',
             appliedPromo: null,
             type: 'Dine-In',
-            payment: 'DuitNow QR',
+            payment: 'Apple Pay',
             customerMode: 'existing', // existing | new
             customerId: 1,
             guestName: '',
@@ -58,7 +58,7 @@
         customizer: {
             product: null,
             size: 'Regular',
-            milk: 'Full Cream',
+            milk: 'Whole Milk',
             sweetness: '100% Regular',
             note: '',
             qty: 1
@@ -77,7 +77,7 @@
     }
 
     function fmtRM(val) {
-        return 'RM ' + Number(val || 0).toFixed(2);
+        return '$' + Number(val || 0).toFixed(2);
     }
 
     function esc(str) {
@@ -109,7 +109,7 @@
         }, 0);
         const discount = Number(order.discount || 0);
         const taxable = Math.max(0, subtotal - discount);
-        const sst = taxable * 0.06;
+        const sst = taxable * 0.08;
         const grand = taxable + sst;
         return { subtotal, discount, sst, grand };
     }
@@ -199,9 +199,9 @@
             const product = getProduct(productId);
             if (!product) return;
             if (product.stock <= 0) return toast('Sorry, this item is currently sold out.', 'error');
-            const options = product.customizableDrink ? 'Regular · Full Cream · 100% Regular' : 'Standard Serve';
+            const options = product.customizableDrink ? 'Regular · Whole Milk · 100% Regular' : 'Standard Serve';
             addToCartItem(product, Number(product.price), options, 1);
-            toast(`Added ${product.name} to your bag!`);
+            toast(`Added ${product.name} to your cart!`);
         },
         openCustomizer(productId) {
             const product = getProduct(productId);
@@ -209,7 +209,7 @@
             state.customizer = {
                 product,
                 size: 'Regular',
-                milk: 'Full Cream',
+                milk: 'Whole Milk',
                 sweetness: '100% Regular',
                 note: '',
                 qty: 1
@@ -235,14 +235,14 @@
             const parts = [];
             if (c.product.customizableDrink) {
                 if (c.size === 'Large') {
-                    unit += 2.0;
-                    parts.push('Large (+RM2.00)');
+                    unit += 1.0;
+                    parts.push('Large (+$1.00)');
                 } else {
                     parts.push('Regular');
                 }
                 if (c.milk === 'Oat Milk' || c.milk === 'Almond Milk') {
-                    unit += 2.5;
-                    parts.push(`${c.milk} (+RM2.50)`);
+                    unit += 0.75;
+                    parts.push(`${c.milk} (+$0.75)`);
                 } else {
                     parts.push(c.milk);
                 }
@@ -778,7 +778,7 @@
                         Small-Batch Roasting.<br><span class="text-amber-400 italic">Artisanal Hospitality.</span>
                     </h1>
                     <p class="text-stone-300 text-base sm:text-lg max-w-xl mb-8 leading-relaxed">
-                        Experience single-origin Ethiopian espresso, first-harvest Uji matcha, and 72-hour French butter pastries — crafted fresh and tracked live from our bar to your cup.
+                        Choose from our complete specialty espresso, ceremonial matcha, and freshly laminated bakery menu — add to your cart and send your order straight to our Cashier &amp; Kitchen bar.
                     </p>
                     <div class="flex flex-wrap gap-3">
                         <a href="#menuExplorer" class="px-6 py-3.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm shadow-lg shadow-amber-900/30 transition">
@@ -924,7 +924,7 @@
         const subtotal = state.posTicket.items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
         const discount = state.posTicket.staffDiscount ? Number((subtotal * 0.10).toFixed(2)) : 0;
         const taxable = Math.max(0, subtotal - discount);
-        const sst = taxable * 0.06;
+        const sst = taxable * 0.08;
         const grand = taxable + sst;
         const tendered = parseFloat(state.posTicket.cashTendered || 0);
         const changeDue = tendered > grand ? tendered - grand : 0;
@@ -985,13 +985,13 @@
                 </label>
                 <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtRM(subtotal)}</span></div>
                 ${discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount (10%)</span><span>- ${fmtRM(discount)}</span></div>` : ''}
-                <div class="flex justify-between text-stone-500"><span>SST (6%)</span><span>${fmtRM(sst)}</span></div>
+                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtRM(sst)}</span></div>
                 <div class="flex justify-between text-base font-bold text-stone-900 dark:text-white pt-1 border-t border-stone-200 dark:border-stone-800">
-                    <span>Total Charge</span><span class="text-amber-600 dark:text-amber-400">${fmtRM(grand)}</span>
+                    <span>Total Charge (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtRM(grand)}</span>
                 </div>
 
                 <div class="grid grid-cols-3 gap-1.5 pt-2">
-                    ${['Card', 'DuitNow QR', 'Cash'].map(pm => `
+                    ${['Card', 'Apple Pay', 'Cash'].map(pm => `
                         <button onclick="EB.posSetField('payment', '${pm}')"
                             class="py-2 rounded-xl text-[11px] font-semibold border ${state.posTicket.payment === pm
                                 ? 'bg-amber-600 text-white border-amber-600'
@@ -1001,7 +1001,7 @@
 
                 ${state.posTicket.payment === 'Cash' ? `
                 <div class="flex items-center justify-between gap-2 pt-1">
-                    <input type="number" step="0.50" placeholder="Cash tendered (RM)" value="${esc(state.posTicket.cashTendered)}"
+                    <input type="number" step="0.50" placeholder="Cash tendered ($)" value="${esc(state.posTicket.cashTendered)}"
                            oninput="EB.posSetField('cashTendered', this.value)"
                            class="w-1/2 px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs">
                     <span class="text-xs font-semibold text-emerald-600">Change: ${fmtRM(changeDue)}</span>
@@ -1058,10 +1058,10 @@
     // ---------------- KITCHEN KANBAN VIEW ----------------
     function renderKitchenView() {
         const columns = [
-            { status: 'Pending',   title: 'New Tickets',     badgeClass: 'bg-amber-500/20 text-amber-600 dark:text-amber-400', btnLabel: 'Start Preparing →' },
-            { status: 'Preparing', title: 'On Espresso Bar', badgeClass: 'bg-blue-500/20 text-blue-600 dark:text-blue-400',   btnLabel: 'Mark Ready →' },
-            { status: 'Ready',     title: 'Ready for Pickup', badgeClass: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400', btnLabel: 'Complete Handover ✓' },
-            { status: 'Completed', title: 'Completed Today', badgeClass: 'bg-stone-500/20 text-stone-600 dark:text-stone-400', btnLabel: null }
+            { status: 'Pending',   title: '1. Cashier Queue',     badgeClass: 'bg-amber-500/20 text-amber-600 dark:text-amber-400', btnLabel: 'Send to Kitchen →' },
+            { status: 'Preparing', title: '2. Kitchen Preparing', badgeClass: 'bg-blue-500/20 text-blue-600 dark:text-blue-400',   btnLabel: 'Mark Ready →' },
+            { status: 'Ready',     title: '3. Ready for Pickup',  badgeClass: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400', btnLabel: 'Complete Order ✓' },
+            { status: 'Completed', title: '4. Completed',         badgeClass: 'bg-stone-500/20 text-stone-600 dark:text-stone-400', btnLabel: null }
         ];
 
         return `
@@ -1241,7 +1241,7 @@
                                 <th class="py-3">Date</th>
                                 <th class="py-3">Customer</th>
                                 <th class="py-3">Status</th>
-                                <th class="py-3 text-right">Total (incl. SST)</th>
+                                <th class="py-3 text-right">Total (USD)</th>
                                 <th class="py-3 text-right">Actions</th>
                             </tr>
                         </thead>
@@ -1287,7 +1287,7 @@
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                 <div class="text-xs uppercase font-semibold text-stone-400">Gross Revenue</div>
                 <div class="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">${fmtRM(grossRevenue)}</div>
-                <div class="text-xs text-stone-500 mt-1">Including 6% SST · Excl. cancelled</div>
+                <div class="text-xs text-stone-500 mt-1">USD · Including 8% tax · Excl. cancelled</div>
             </div>
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                 <div class="text-xs uppercase font-semibold text-stone-400">Total Orders</div>
@@ -1423,8 +1423,8 @@
 
         let unit = Number(p.price);
         if (p.customizableDrink) {
-            if (c.size === 'Large') unit += 2.0;
-            if (c.milk === 'Oat Milk' || c.milk === 'Almond Milk') unit += 2.5;
+            if (c.size === 'Large') unit += 1.0;
+            if (c.milk === 'Oat Milk' || c.milk === 'Almond Milk') unit += 0.75;
         }
         const total = unit * c.qty;
 
@@ -1449,7 +1449,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         ${[
                             { v: 'Regular', l: 'Regular (12oz)' },
-                            { v: 'Large', l: 'Large 16oz (+RM 2.00)' }
+                            { v: 'Large', l: 'Large 16oz (+$1.00)' }
                         ].map(o => `
                             <button type="button" onclick="EB.updateCustomizerField('size', '${o.v}')"
                                 class="py-2.5 px-3 rounded-xl text-xs font-semibold border ${c.size === o.v ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700'}">${o.l}</button>
@@ -1459,10 +1459,10 @@
                 <div>
                     <label class="block text-xs font-bold uppercase text-stone-500 mb-2">Milk Choice</label>
                     <div class="grid grid-cols-2 gap-2">
-                        ${['Full Cream', 'Oat Milk', 'Almond Milk', 'Skim Milk'].map(m => `
+                        ${['Whole Milk', 'Oat Milk', 'Almond Milk', 'Skim Milk'].map(m => `
                             <button type="button" onclick="EB.updateCustomizerField('milk', '${m}')"
                                 class="py-2 px-3 rounded-xl text-xs font-semibold border ${c.milk === m ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700'}">
-                                ${m}${m === 'Oat Milk' || m === 'Almond Milk' ? ' (+RM2.50)' : ''}
+                                ${m}${m === 'Oat Milk' || m === 'Almond Milk' ? ' (+$0.75)' : ''}
                             </button>
                         `).join('')}
                     </div>
@@ -1515,7 +1515,7 @@
             discount = Math.min(subtotal, Number(discount.toFixed(2)));
         }
         const taxable = Math.max(0, subtotal - discount);
-        const sst = taxable * 0.06;
+        const sst = taxable * 0.08;
         const grand = taxable + sst;
 
         document.getElementById('cartDrawerBody').innerHTML = `
@@ -1589,12 +1589,12 @@
             <div class="p-5 border-t border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900 space-y-1.5 text-xs">
                 <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtRM(subtotal)}</span></div>
                 ${discount > 0 ? `<div class="flex justify-between text-emerald-600 font-medium"><span>Promo (${esc(state.cartMeta.promoCode)})</span><span>- ${fmtRM(discount)}</span></div>` : ''}
-                <div class="flex justify-between text-stone-500"><span>SST (6%)</span><span>${fmtRM(sst)}</span></div>
+                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtRM(sst)}</span></div>
                 <div class="flex justify-between text-base font-bold pt-1.5 border-t border-stone-200 dark:border-stone-800">
-                    <span>Grand Total</span><span class="text-amber-600 dark:text-amber-400">${fmtRM(grand)}</span>
+                    <span>Grand Total (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtRM(grand)}</span>
                 </div>
                 <button onclick="EB.submitStoreCheckout()" class="w-full mt-3 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
-                    Place Order · ${fmtRM(grand)}
+                    Place Order &rarr; Send to Cashier · ${fmtRM(grand)}
                 </button>
             </div>` : ''}
         `;
@@ -1657,8 +1657,8 @@
                 <div class="border-t border-dashed border-stone-300 dark:border-stone-700 pt-3 space-y-1 text-xs">
                     <div class="flex justify-between"><span>Subtotal</span><span>${fmtRM(totals.subtotal)}</span></div>
                     ${totals.discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount</span><span>- ${fmtRM(totals.discount)}</span></div>` : ''}
-                    <div class="flex justify-between"><span>SST (6%)</span><span>${fmtRM(totals.sst)}</span></div>
-                    <div class="flex justify-between text-base font-bold pt-1"><span>Grand Total</span><span class="text-amber-600">${fmtRM(totals.grand)}</span></div>
+                    <div class="flex justify-between"><span>Tax (8%)</span><span>${fmtRM(totals.sst)}</span></div>
+                    <div class="flex justify-between text-base font-bold pt-1"><span>Grand Total (USD)</span><span class="text-amber-600">${fmtRM(totals.grand)}</span></div>
                 </div>
 
                 <div class="flex gap-2 pt-2 print:hidden">
@@ -1690,7 +1690,7 @@
                         <select name="category_id" class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                             ${state.db.categories.map(c => `<option value="${c.id}" ${Number(p.category_id) === Number(c.id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
                         </select>
-                        <input name="price" type="number" step="0.01" placeholder="Price (RM) *" value="${esc(p.price)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <input name="price" type="number" step="0.01" placeholder="Price (USD) *" value="${esc(p.price)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         <input name="stock" type="number" placeholder="Stock *" value="${esc(p.stock)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     </div>
                     <input name="image_url" type="url" placeholder="https://images.unsplash.com/..." value="${esc(p.image_url || '')}"

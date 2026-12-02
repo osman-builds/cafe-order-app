@@ -73,14 +73,14 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="price" class="form-label fw-semibold">Price (RM) <span class="text-danger">*</span></label>
+                            <label for="price" class="form-label fw-semibold">Price (USD) <span class="text-danger">*</span></label>
                             <input type="number"
                                    step="0.01"
                                    id="price"
                                    name="price"
                                    class="form-control @error('price') is-invalid @enderror"
                                    value="{{ old('price') }}"
-                                   placeholder="e.g. 13.50">
+                                   placeholder="e.g. 5.50">
                             @error('price')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
