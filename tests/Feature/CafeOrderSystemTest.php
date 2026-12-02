@@ -23,7 +23,7 @@ class CafeOrderSystemTest extends TestCase
 
     public function test_guest_can_view_welcome_login_and_register_pages(): void
     {
-        $this->get('/')->assertStatus(200)->assertSee('BSW01085171');
+        $this->get('/')->assertStatus(200)->assertSee(config('app.name'));
         $this->get('/login')->assertStatus(200)->assertSee('Login');
         $this->get('/register')->assertStatus(200)->assertSee('Register');
     }

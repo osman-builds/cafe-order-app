@@ -5,11 +5,17 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
+use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 Route::get('/', function () {
-    return view('welcome');
+    $categories = Schema::hasTable('categories') ? Category::withCount('products')->get() : collect();
+    $featuredProducts = Schema::hasTable('products') ? Product::with('category')->take(8)->get() : collect();
+
+    return view('welcome', compact('categories', 'featuredProducts'));
 })->name('welcome');
 
 Auth::routes();

@@ -1,0 +1,81 @@
+/* Ember & Brew — Custom Aesthetic & Print Styles */
+:root {
+    --eb-espresso: #1c130e;
+    --eb-amber: #c86d3b;
+    --eb-crema: #fbf7f2;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.font-serif-display {
+    font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(160, 120, 95, 0.35);
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(200, 109, 59, 0.65);
+}
+
+/* Animations */
+@keyframes fadeSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-up {
+    animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.card-zoom img {
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-zoom:hover img {
+    transform: scale(1.06);
+}
+
+/* Glassmorphism */
+.glass-nav {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+/* Print receipt support */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #printableReceiptArea,
+    #printableReceiptArea * {
+        visibility: visible;
+    }
+    #printableReceiptArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+        background: #fff !important;
+        color: #000 !important;
+    }
+}

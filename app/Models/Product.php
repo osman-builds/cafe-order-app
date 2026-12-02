@@ -16,6 +16,9 @@ class Product extends Model
         'price',
         'stock',
         'category_id',
+        'image_url',
+        'badge',
+        'description',
     ];
 
     protected function casts(): array
@@ -23,6 +26,11 @@ class Product extends Model
         return [
             'price' => 'decimal:2',
         ];
+    }
+
+    public function getPhotoAttribute(): string
+    {
+        return $this->image_url ?: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80';
     }
 
     public function category(): BelongsTo

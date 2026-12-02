@@ -6,11 +6,12 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         <h2 class="fw-bold mb-0">Order Details: {{ $order->order_no }}</h2>
-        <p class="text-muted mb-0">View order summary and manage ordered products.</p>
+        <p class="text-muted mb-0">View itemized order ticket, customer profile, and manage ordered products.</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('orders.edit', $order) }}" class="btn btn-outline-primary btn-sm">Edit Order</a>
-        <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary btn-sm">Back to Orders</a>
+        <button type="button" onclick="window.print()" class="btn btn-outline-dark btn-sm rounded-pill px-3">Print Receipt</button>
+        <a href="{{ route('orders.edit', $order) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Edit Order</a>
+        <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Back to Orders</a>
     </div>
 </div>
 
@@ -18,7 +19,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header bg-white fw-bold">Order Information</div>
+            <div class="card-header bg-transparent fw-bold">Order Information</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4 text-muted">Order No</dt>
@@ -29,7 +30,7 @@
 
                     <dt class="col-sm-4 text-muted">Status</dt>
                     <dd class="col-sm-8 mb-0">
-                        <span class="badge {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
+                        <span class="badge rounded-pill {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
                             {{ $order->status }}
                         </span>
                     </dd>
@@ -40,7 +41,7 @@
 
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header bg-white fw-bold">Customer Information</div>
+            <div class="card-header bg-transparent fw-bold">Customer Information</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4 text-muted">Name</dt>
@@ -59,10 +60,10 @@
 
 <!-- Add Product Form -->
 <div class="card mb-4">
-    <div class="card-header bg-white fw-bold">Add Product to Order</div>
+    <div class="card-header bg-transparent fw-bold">Add Product to Order</div>
     <div class="card-body">
         @if ($errors->any())
-            <div class="alert alert-danger">
+            <div class="alert alert-danger rounded-4">
                 <ul class="mb-0">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -102,7 +103,7 @@
             </div>
 
             <div class="col-md-2 d-grid">
-                <button type="submit" class="btn btn-primary">+ Add Item</button>
+                <button type="submit" class="btn btn-primary rounded-pill">+ Add Item</button>
             </div>
         </form>
     </div>
@@ -110,9 +111,9 @@
 
 <!-- Ordered Products Table -->
 <div class="card">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center">
         <h5 class="mb-0 fw-bold">Ordered Products</h5>
-        <span class="badge bg-primary">{{ $order->products->count() }} item(s)</span>
+        <span class="badge bg-primary rounded-pill px-3">{{ $order->products->count() }} item(s)</span>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -135,9 +136,14 @@
                         @endphp
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td class="fw-semibold">{{ $item->name }}</td>
                             <td>
-                                <span class="badge bg-secondary">{{ $item->category->name }}</span>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img src="{{ $item->photo }}" alt="{{ $item->name }}" class="product-thumb" loading="lazy">
+                                    <span class="fw-semibold">{{ $item->name }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary rounded-pill">{{ $item->category->name }}</span>
                             </td>
                             <td class="text-end">RM {{ number_format($item->price, 2) }}</td>
                             <td>
@@ -150,13 +156,13 @@
                                            value="{{ $item->pivot->quantity }}"
                                            class="form-control form-control-sm"
                                            style="width: 75px;">
-                                    <button type="submit" class="btn btn-sm btn-outline-success">Update</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3">Update</button>
                                 </form>
                             </td>
                             <td class="text-end fw-semibold">RM {{ number_format($lineTotal, 2) }}</td>
                             <td class="text-end">
                                 <button type="button"
-                                        class="btn btn-sm btn-outline-danger"
+                                        class="btn btn-sm btn-outline-danger rounded-pill px-3"
                                         data-bs-toggle="modal"
                                         data-bs-target="#deleteConfirmModal"
                                         data-delete-url="{{ route('orders.products.remove', [$order, $item]) }}"
@@ -176,7 +182,7 @@
                 <tfoot class="table-light">
                     <tr>
                         <th colspan="5" class="text-end fs-5">Order Grand Total:</th>
-                        <th class="text-end fs-5 text-primary">RM {{ number_format($grandTotal, 2) }}</th>
+                        <th class="text-end fs-5" style="color:#c86d3b;">RM {{ number_format($grandTotal, 2) }}</th>
                         <th></th>
                     </tr>
                 </tfoot>
