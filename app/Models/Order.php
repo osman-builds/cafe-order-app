@@ -27,6 +27,17 @@ class Order extends Model
         ];
     }
 
+    public function getStatusBadgeClassAttribute(): string
+    {
+        return match ($this->status) {
+            'Completed' => 'bg-success',
+            'Ready' => 'bg-primary',
+            'Preparing' => 'bg-info text-dark',
+            'Pending' => 'bg-warning text-dark',
+            default => 'bg-danger',
+        };
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

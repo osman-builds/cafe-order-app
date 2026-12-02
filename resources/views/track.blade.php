@@ -71,11 +71,11 @@
                     <table class="table align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Item</th>
-                                <th>Category</th>
-                                <th class="text-end">Unit Price</th>
-                                <th class="text-center">Qty</th>
-                                <th class="text-end">Line Total</th>
+                                <th scope="col">Item</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="text-end">Unit Price</th>
+                                <th scope="col" class="text-center">Qty</th>
+                                <th scope="col" class="text-end">Line Total</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -96,8 +96,8 @@
                         </tbody>
                         <tfoot class="table-light">
                             <tr>
-                                <th colspan="4" class="text-end fs-5">Grand Total (USD):</th>
-                                <th class="text-end fs-5" style="color:#c86d3b;">${{ number_format($grandTotal, 2) }}</th>
+                                <th scope="row" colspan="4" class="text-end fs-5">Grand Total (USD):</th>
+                                <td class="text-end fs-5 fw-bold" style="color:#c86d3b;">${{ number_format($grandTotal, 2) }}</td>
                             </tr>
                         </tfoot>
                     </table>

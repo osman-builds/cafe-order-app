@@ -11,22 +11,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Plus Jakarta Sans', 'sans-serif'],
-                        serif: ['Playfair Display', 'serif']
-                    }
-                }
-            }
-        };
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+    <link rel="stylesheet" href="./tailwind.css">
     <link rel="stylesheet" href="./styles.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
+            integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD"
+            crossorigin="anonymous"
+            defer></script>
 </head>
 <body class="bg-[#fbf7f2] dark:bg-stone-950 text-stone-900 dark:text-stone-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -34,36 +25,36 @@
     <header class="sticky top-0 z-40 bg-[#1c130e]/95 glass-nav border-b border-white/10 text-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <!-- Brand Logo -->
-            <button onclick="EB.setView('storefront')" class="flex items-center gap-2.5 text-left group">
+            <button type="button" onclick="EB.setView('storefront')" class="flex items-center gap-2.5 text-left group">
                 <span class="w-9 h-9 rounded-full bg-amber-600 flex items-center justify-center shadow-md group-hover:scale-105 transition">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
                     </svg>
                 </span>
-                <div>
-                    <div class="font-serif-display font-bold text-lg leading-none tracking-tight">Ember &amp; Brew</div>
-                    <div class="text-[10px] text-amber-300/90 tracking-widest uppercase mt-0.5">Specialty Roasters</div>
-                </div>
+                <span>
+                    <span class="block font-serif-display font-bold text-lg leading-none tracking-tight">Ember &amp; Brew</span>
+                    <span class="block text-[10px] text-amber-300/90 tracking-widest uppercase mt-0.5">Specialty Roasters</span>
+                </span>
             </button>
 
             <!-- 4-in-1 Interactive Mode Switcher -->
-            <nav class="flex items-center gap-1 bg-white/5 p-1 rounded-full border border-white/10 overflow-x-auto max-w-full">
-                <button id="navTab-storefront" onclick="EB.setView('storefront')">Storefront</button>
-                <button id="navTab-pos" onclick="EB.setView('pos')">Cashier POS</button>
-                <button id="navTab-kitchen" onclick="EB.setView('kitchen')" class="relative">
+            <nav aria-label="Workspace switcher" class="flex items-center gap-1 bg-white/5 p-1 rounded-full border border-white/10 overflow-x-auto max-w-full">
+                <button type="button" id="navTab-storefront" onclick="EB.setView('storefront')">Storefront</button>
+                <button type="button" id="navTab-pos" onclick="EB.setView('pos')">Cashier POS</button>
+                <button type="button" id="navTab-kitchen" onclick="EB.setView('kitchen')" class="relative">
                     Kitchen Board
                     <span id="navKitchenCount" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-stone-950 font-bold">0</span>
                 </button>
-                <button id="navTab-admin" onclick="EB.setView('admin')">Admin Studio</button>
+                <button type="button" id="navTab-admin" onclick="EB.setView('admin')">Admin Studio</button>
             </nav>
 
-            <!-- Actions: Theme Toggle & Bag -->
+            <!-- Actions: Theme Toggle & Cart -->
             <div class="flex items-center gap-2">
-                <button onclick="EB.toggleTheme()" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 hover:bg-white/10 transition">
+                <button type="button" onclick="EB.toggleTheme()" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 hover:bg-white/10 transition">
                     <span id="themeIconLabel">☾ Dark</span>
                 </button>
-                <button onclick="EB.toggleCart(true)" class="relative px-4 py-1.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
-                    <span>Bag</span>
+                <button type="button" onclick="EB.toggleCart(true)" class="relative px-4 py-1.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                    <span>Cart</span>
                     <span id="navCartCount" class="hidden px-1.5 py-0.2 rounded-full bg-stone-950 text-amber-300 text-[11px]">0</span>
                 </button>
             </div>
@@ -93,7 +84,7 @@
 
     <!-- Slide-Over Cart Drawer -->
     <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
-        <div onclick="EB.toggleCart(false)" class="flex-1"></div>
+        <button type="button" aria-label="Close cart drawer" onclick="EB.toggleCart(false)" class="flex-1 cursor-default"></button>
         <div id="cartDrawerBody" class="w-full max-w-md bg-white dark:bg-stone-900 h-full shadow-2xl flex flex-col"></div>
     </div>
 

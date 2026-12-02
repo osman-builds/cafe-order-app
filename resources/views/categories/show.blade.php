@@ -23,11 +23,11 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>#</th>
-                        <th>Product Name</th>
-                        <th class="text-end">Price (USD)</th>
-                        <th class="text-center">Stock</th>
-                        <th class="text-end">Action</th>
+                        <th scope="col">#</th>
+                        <th scope="col">Product Name</th>
+                        <th scope="col" class="text-end">Price (USD)</th>
+                        <th scope="col" class="text-center">Stock</th>
+                        <th scope="col" class="text-end">Action</th>
                     </tr>
                 </thead>
                 <tbody>

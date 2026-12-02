@@ -19,12 +19,12 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>#</th>
-                        <th>Item</th>
-                        <th>Category</th>
-                        <th class="text-end">Price (USD)</th>
-                        <th class="text-center">Stock</th>
-                        <th class="text-end">Actions</th>
+                        <th scope="col">#</th>
+                        <th scope="col">Item</th>
+                        <th scope="col">Category</th>
+                        <th scope="col" class="text-end">Price (USD)</th>
+                        <th scope="col" class="text-center">Stock</th>
+                        <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -36,8 +36,7 @@
                                     <img src="{{ $product->photo }}"
                                          alt="{{ $product->name }}"
                                          class="product-thumb"
-                                         loading="lazy"
-                                         onerror="this.src='https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=80'">
+                                         loading="lazy">
                                     <div>
                                         <div class="fw-semibold">{{ $product->name }}</div>
                                         @if ($product->badge)

@@ -116,7 +116,7 @@
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url('/') }}">
                     <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width:34px;height:34px;background:#c86d3b;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
                         </svg>
                     </span>
@@ -277,6 +277,14 @@
     </div>
 
     <script>
+        globalThis.addEventListener('error', function (event) {
+            const target = event.target;
+            if (target && target.tagName === 'IMG' && !target.dataset.fallbackApplied) {
+                target.dataset.fallbackApplied = '1';
+                target.src = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80';
+            }
+        }, true);
+
         document.addEventListener('DOMContentLoaded', function () {
             const htmlEl = document.documentElement;
             const toggleBtn = document.getElementById('themeToggleBtn');

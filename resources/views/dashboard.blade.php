@@ -78,10 +78,10 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Product</th>
-                                <th>Category</th>
-                                <th class="text-end">Price (USD)</th>
-                                <th class="text-center">Orders Count</th>
+                                <th scope="col">Product</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="text-end">Price (USD)</th>
+                                <th scope="col" class="text-center">Orders Count</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -92,8 +92,7 @@
                                             <img src="{{ $product->photo }}"
                                                  alt="{{ $product->name }}"
                                                  class="product-thumb"
-                                                 loading="lazy"
-                                                 onerror="this.src='https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=80'">
+                                                 loading="lazy">
                                             <div>
                                                 <div class="fw-semibold">{{ $product->name }}</div>
                                                 @if ($product->badge)
@@ -133,10 +132,10 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>#</th>
-                                <th>Customer Name</th>
-                                <th>Email</th>
-                                <th class="text-center">Orders</th>
+                                <th scope="col">#</th>
+                                <th scope="col">Customer Name</th>
+                                <th scope="col">Email</th>
+                                <th scope="col" class="text-center">Orders</th>
                             </tr>
                         </thead>
                         <tbody>

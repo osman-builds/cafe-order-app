@@ -32,7 +32,8 @@
                     <li class="mb-1">Checkout in your Cart Drawer (no account needed).</li>
                     <li>Your ticket goes to <strong>Cashier &rarr; Kitchen Prep &rarr; Ready for Pickup</strong>!</li>
                 </ol>
-                <form onsubmit="event.preventDefault(); const v = document.getElementById('quickTrackInput').value.trim(); if(v) window.location.href = '/track/' + encodeURIComponent(v);" class="d-flex gap-2">
+                <form onsubmit="event.preventDefault(); const v = document.getElementById('quickTrackInput').value.trim(); if(v) globalThis.location.href = '/track/' + encodeURIComponent(v);" class="d-flex gap-2">
+                    <label for="quickTrackInput" class="visually-hidden">Track Order Number</label>
                     <input id="quickTrackInput" type="text" class="form-control form-control-sm rounded-pill bg-white text-dark border-0 px-3" placeholder="Track Order # (e.g. ORD-1001)">
                     <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Track</button>
                 </form>
@@ -59,6 +60,7 @@
         <h2 class="fw-bold mb-0">Choose Your Drinks &amp; Pastries</h2>
     </div>
     <div class="d-flex gap-2" style="min-width: 280px;">
+        <label for="menuSearchInput" class="visually-hidden">Search menu items</label>
         <input type="search"
                id="menuSearchInput"
                class="form-control rounded-pill px-3"
@@ -92,8 +94,7 @@
                     <img src="{{ $product->photo }}"
                          alt="{{ $product->name }}"
                          class="w-100 menu-card-img"
-                         loading="lazy"
-                         onerror="this.src='https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80'">
+                         loading="lazy">
                     @if ($product->badge)
                         <span class="position-absolute top-0 start-0 m-3 badge rounded-pill bg-dark bg-opacity-75 px-3 py-2">
                             {{ $product->badge }}
@@ -172,14 +173,14 @@
             <div class="modal-body">
                 <div id="drinkOptionsGroup">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Size</label>
+                        <label for="custSize" class="form-label small fw-bold text-uppercase text-muted">Size</label>
                         <select id="custSize" class="form-select rounded-3">
                             <option value="Regular">Regular (12oz)</option>
                             <option value="Large">Large (16oz)</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Milk Preference</label>
+                        <label for="custMilk" class="form-label small fw-bold text-uppercase text-muted">Milk Preference</label>
                         <select id="custMilk" class="form-select rounded-3">
                             <option value="Whole Milk">Whole Milk</option>
                             <option value="Oat Milk">Barista Oat Milk</option>
@@ -189,7 +190,7 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Sweetness</label>
+                        <label for="custSweet" class="form-label small fw-bold text-uppercase text-muted">Sweetness</label>
                         <select id="custSweet" class="form-select rounded-3">
                             <option value="100% Regular">100% Regular</option>
                             <option value="70% Less Sweet">70% Less Sweet</option>
@@ -199,7 +200,7 @@
                     </div>
                 </div>
                 <div id="pastryOptionsGroup" class="mb-3 d-none">
-                    <label class="form-label small fw-bold text-uppercase text-muted">Serving Style</label>
+                    <label for="custWarming" class="form-label small fw-bold text-uppercase text-muted">Serving Style</label>
                     <select id="custWarming" class="form-select rounded-3">
                         <option value="Warmed in Oven">Warmed in Oven</option>
                         <option value="Room Temperature">Room Temperature</option>
@@ -207,11 +208,11 @@
                 </div>
                 <div class="row g-2 align-items-end">
                     <div class="col-4">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Quantity</label>
+                        <label for="custQty" class="form-label small fw-bold text-uppercase text-muted">Quantity</label>
                         <input type="number" id="custQty" min="1" value="1" class="form-control rounded-3">
                     </div>
                     <div class="col-8">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Barista Note</label>
+                        <label for="custNote" class="form-label small fw-bold text-uppercase text-muted">Barista Note</label>
                         <input type="text" id="custNote" class="form-control rounded-3" placeholder="e.g. extra hot, light ice...">
                     </div>
                 </div>
@@ -246,26 +247,30 @@
             </div>
 
             <div class="mb-2">
-                <label class="form-label small fw-semibold mb-1">Dining Preference</label>
-                <select name="order_type" class="form-select form-select-sm rounded-3">
+                <label for="checkoutOrderType" class="form-label small fw-semibold mb-1">Dining Preference</label>
+                <select id="checkoutOrderType" name="order_type" class="form-select form-select-sm rounded-3">
                     <option value="Dine-In">Dine-In (Table Service)</option>
                     <option value="Takeaway">Takeaway / Pickup</option>
                 </select>
             </div>
 
             <div class="mb-2">
-                <input type="text" name="customer_name" class="form-control form-control-sm rounded-3" placeholder="Your Full Name *" value="{{ old('customer_name', auth()->user()->name ?? '') }}" required>
+                <label for="checkoutCustomerName" class="visually-hidden">Your Full Name</label>
+                <input id="checkoutCustomerName" type="text" name="customer_name" class="form-control form-control-sm rounded-3" placeholder="Your Full Name *" value="{{ old('customer_name', auth()->user()->name ?? '') }}" required>
             </div>
             <div class="row g-2 mb-2">
                 <div class="col-6">
-                    <input type="email" name="customer_email" class="form-control form-control-sm rounded-3" placeholder="Email Address *" value="{{ old('customer_email', auth()->user()->email ?? '') }}" required>
+                    <label for="checkoutCustomerEmail" class="visually-hidden">Email Address</label>
+                    <input id="checkoutCustomerEmail" type="email" name="customer_email" class="form-control form-control-sm rounded-3" placeholder="Email Address *" value="{{ old('customer_email', auth()->user()->email ?? '') }}" required>
                 </div>
                 <div class="col-6">
-                    <input type="text" name="customer_phone" class="form-control form-control-sm rounded-3" placeholder="Phone Number *" value="{{ old('customer_phone') }}" required>
+                    <label for="checkoutCustomerPhone" class="visually-hidden">Phone Number</label>
+                    <input id="checkoutCustomerPhone" type="text" name="customer_phone" class="form-control form-control-sm rounded-3" placeholder="Phone Number *" value="{{ old('customer_phone') }}" required>
                 </div>
             </div>
             <div class="mb-3">
-                <input type="text" name="notes" class="form-control form-control-sm rounded-3" placeholder="Optional order note (e.g. Table 4)..." value="{{ old('notes') }}">
+                <label for="checkoutNotes" class="visually-hidden">Optional Order Note</label>
+                <input id="checkoutNotes" type="text" name="notes" class="form-control form-control-sm rounded-3" placeholder="Optional order note (e.g. Table 4)..." value="{{ old('notes') }}">
             </div>
 
             <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">
@@ -328,7 +333,7 @@
 
     window.confirmCustomizedAdd = function () {
         if (!activeCustomProduct) return;
-        const qty = Math.max(1, parseInt(document.getElementById('custQty').value || '1', 10));
+        const qty = Math.max(1, Number.parseInt(document.getElementById('custQty').value || '1', 10));
         const note = document.getElementById('custNote').value.trim();
         let parts = [];
         if (activeCustomProduct.isDrink) {

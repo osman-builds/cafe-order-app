@@ -30,13 +30,14 @@
 
                     <dt class="col-sm-4 text-muted">Status</dt>
                     <dd class="col-sm-8 mb-0 d-flex align-items-center gap-2 flex-wrap">
-                        <span class="badge rounded-pill {{ $order->status === 'Completed' ? 'bg-success' : ($order->status === 'Ready' ? 'bg-primary' : ($order->status === 'Preparing' ? 'bg-info text-dark' : ($order->status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger'))) }}">
+                        <span class="badge rounded-pill {{ $order->status_badge_class }}">
                             {{ $order->status }}
                         </span>
                         <form action="{{ route('orders.status', $order) }}" method="POST" class="d-inline-flex gap-1">
                             @csrf
                             @method('PATCH')
-                            <select name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                            <label for="orderStatusSelect" class="visually-hidden">Move order status</label>
+                            <select id="orderStatusSelect" name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
                                 @foreach (['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'] as $st)
                                     <option value="{{ $st }}" {{ $order->status === $st ? 'selected' : '' }}>Move: {{ $st }}</option>
                                 @endforeach
@@ -129,13 +130,13 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>#</th>
-                        <th>Product</th>
-                        <th>Category</th>
-                        <th class="text-end">Unit Price (USD)</th>
-                        <th style="width: 210px;">Quantity</th>
-                        <th class="text-end">Line Total (USD)</th>
-                        <th class="text-end">Action</th>
+                        <th scope="col">#</th>
+                        <th scope="col">Product</th>
+                        <th scope="col">Category</th>
+                        <th scope="col" class="text-end">Unit Price (USD)</th>
+                        <th scope="col" style="width: 210px;">Quantity</th>
+                        <th scope="col" class="text-end">Line Total (USD)</th>
+                        <th scope="col" class="text-end">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -159,7 +160,9 @@
                                 <form action="{{ route('orders.products.update', [$order, $item]) }}" method="POST" class="d-flex gap-1 align-items-center">
                                     @csrf
                                     @method('PUT')
+                                    <label for="qty-item-{{ $item->id }}" class="visually-hidden">Quantity for {{ $item->name }}</label>
                                     <input type="number"
+                                           id="qty-item-{{ $item->id }}"
                                            name="quantity"
                                            min="1"
                                            value="{{ $item->pivot->quantity }}"
@@ -190,9 +193,9 @@
                 </tbody>
                 <tfoot class="table-light">
                     <tr>
-                        <th colspan="5" class="text-end fs-5">Order Grand Total (USD):</th>
-                        <th class="text-end fs-5" style="color:#c86d3b;">${{ number_format($grandTotal, 2) }}</th>
-                        <th></th>
+                        <th scope="row" colspan="5" class="text-end fs-5">Order Grand Total (USD):</th>
+                        <td class="text-end fs-5 fw-bold" style="color:#c86d3b;">${{ number_format($grandTotal, 2) }}</td>
+                        <td></td>
                     </tr>
                 </tfoot>
             </table>
