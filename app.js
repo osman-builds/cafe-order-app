@@ -3,8 +3,16 @@
     const STORAGE_KEY = 'ember_brew_studio_usd_v2';
     const FALLBACK_IMG = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80';
 
+    // Global delegated fallback for broken images (avoids inline onerror handlers on non-interactive <img> tags)
+    globalThis.addEventListener('error', function (event) {
+        const target = event.target;
+        if (target && target.tagName === 'IMG' && target.src !== FALLBACK_IMG) {
+            target.src = FALLBACK_IMG;
+        }
+    }, true);
+
     function cloneSeed() {
-        return JSON.parse(JSON.stringify(window.EMBER_BREW_SEED));
+        return structuredClone(globalThis.EMBER_BREW_SEED);
     }
 
     function loadState() {
@@ -16,15 +24,15 @@
                 return cloneSeed();
             }
             return parsed;
-        } catch (e) {
+        } catch {
             return cloneSeed();
         }
     }
 
     const state = {
         db: loadState(),
-        view: 'storefront', // storefront | pos | kitchen | admin
-        adminTab: 'products', // products | categories | customers | orders
+        view: 'storefront',
+        adminTab: 'products',
         dark: localStorage.getItem('ember_brew_dark') === '1',
         storeFilter: {
             category: 'all',
@@ -41,7 +49,7 @@
             appliedPromo: null,
             type: 'Dine-In',
             payment: 'Apple Pay',
-            customerMode: 'existing', // existing | new
+            customerMode: 'existing',
             customerId: 1,
             guestName: '',
             guestEmail: '',
@@ -76,17 +84,17 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.db));
     }
 
-    function fmtRM(val) {
+    function fmtUSD(val) {
         return '$' + Number(val || 0).toFixed(2);
     }
 
     function esc(str) {
         return String(str ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#39;');
     }
 
     function getCategory(id) {
@@ -104,26 +112,28 @@
     function calcOrderTotals(order) {
         const subtotal = (order.items || []).reduce((sum, item) => {
             const p = getProduct(item.product_id);
-            const price = item.unit_price !== undefined ? Number(item.unit_price) : Number(p ? p.price : 0);
+            const fallbackPrice = p ? Number(p.price) : 0;
+            const price = item.unit_price === undefined ? fallbackPrice : Number(item.unit_price);
             return sum + price * Number(item.quantity);
         }, 0);
         const discount = Number(order.discount || 0);
         const taxable = Math.max(0, subtotal - discount);
-        const sst = taxable * 0.08;
-        const grand = taxable + sst;
-        return { subtotal, discount, sst, grand };
+        const tax = taxable * 0.08;
+        const grand = taxable + tax;
+        return { subtotal, discount, tax, grand };
+    }
+
+    function getToastColors(type) {
+        if (type === 'error') return 'bg-red-600 text-white';
+        if (type === 'info') return 'bg-stone-900 text-amber-200 dark:bg-stone-800';
+        return 'bg-emerald-700 text-white';
     }
 
     function toast(message, type = 'success') {
         const container = document.getElementById('toastContainer');
         if (!container) return;
         const el = document.createElement('div');
-        const colors = type === 'error'
-            ? 'bg-red-600 text-white'
-            : type === 'info'
-                ? 'bg-stone-900 text-amber-200 dark:bg-stone-800'
-                : 'bg-emerald-700 text-white';
-        el.className = `px-4 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 animate-fade-up ${colors}`;
+        el.className = `px-4 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 animate-fade-up ${getToastColors(type)}`;
         el.innerHTML = `<span>${esc(message)}</span>`;
         container.appendChild(el);
         setTimeout(() => {
@@ -142,8 +152,8 @@
 
     function nextOrderNo() {
         const nums = state.db.orders.map(o => {
-            const m = String(o.order_no).match(/(\d+)/);
-            return m ? parseInt(m[1], 10) : 1000;
+            const m = /(\d+)/.exec(String(o.order_no));
+            return m ? Number.parseInt(m[1], 10) : 1000;
         });
         const max = nums.length ? Math.max(...nums) : 1000;
         return 'ORD-' + (max + 1);
@@ -153,12 +163,17 @@
         return arr.length ? Math.max(...arr.map(x => Number(x.id))) + 1 : 1;
     }
 
-    // ---------------- NAVIGATION & HEADER ----------------
-    window.EB = {
+    function computePromoDiscount(subtotal, promo) {
+        if (!promo) return 0;
+        const raw = promo.type === 'percent' ? (subtotal * promo.value) / 100 : promo.value;
+        return Math.min(subtotal, Number(raw.toFixed(2)));
+    }
+
+    globalThis.EB = {
         setView(view) {
             state.view = view;
             renderAll();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            globalThis.scrollTo({ top: 0, behavior: 'smooth' });
         },
         setAdminTab(tab) {
             state.adminTab = tab;
@@ -182,7 +197,6 @@
             toast('Demo database restored to initial state.', 'info');
         },
 
-        // ---------------- STOREFRONT & CUSTOMIZER ----------------
         setStoreCategory(cat) {
             state.storeFilter.category = cat;
             renderMain();
@@ -235,7 +249,7 @@
             const parts = [];
             if (c.product.customizableDrink) {
                 if (c.size === 'Large') {
-                    unit += 1.0;
+                    unit += 1;
                     parts.push('Large (+$1.00)');
                 } else {
                     parts.push('Regular');
@@ -257,11 +271,10 @@
             toast(`${c.product.name} customized & added!`);
         },
 
-        // ---------------- CART & CHECKOUT ----------------
         toggleCart(open) {
             const drawer = document.getElementById('cartDrawer');
             if (!drawer) return;
-            const show = open !== undefined ? open : drawer.classList.contains('hidden');
+            const show = open === undefined ? drawer.classList.contains('hidden') : open;
             drawer.classList.toggle('hidden', !show);
             if (show) renderCartDrawer();
         },
@@ -297,7 +310,7 @@
             renderCartDrawer();
         },
         submitStoreCheckout() {
-            if (!state.cart.length) return toast('Your bag is empty.', 'error');
+            if (!state.cart.length) return toast('Your cart is empty.', 'error');
 
             let customerId = Number(state.cartMeta.customerId);
             if (state.cartMeta.customerMode === 'new') {
@@ -317,13 +330,7 @@
             }
 
             const subtotal = state.cart.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-            let discount = 0;
-            if (state.cartMeta.appliedPromo) {
-                discount = state.cartMeta.appliedPromo.type === 'percent'
-                    ? (subtotal * state.cartMeta.appliedPromo.value) / 100
-                    : state.cartMeta.appliedPromo.value;
-                discount = Math.min(subtotal, Number(discount.toFixed(2)));
-            }
+            const discount = computePromoDiscount(subtotal, state.cartMeta.appliedPromo);
 
             const newOrder = {
                 id: nextId(state.db.orders),
@@ -342,7 +349,6 @@
                 }))
             };
 
-            // Deduct stock
             newOrder.items.forEach(item => {
                 const prod = getProduct(item.product_id);
                 if (prod) prod.stock = Math.max(0, Number(prod.stock) - Number(item.quantity));
@@ -357,10 +363,9 @@
             this.toggleCart(false);
             renderAll();
             this.openReceipt(newOrder.id);
-            toast(`Order ${newOrder.order_no} sent to the barista bar!`);
+            toast(`Order ${newOrder.order_no} sent to Cashier & Kitchen queue!`);
         },
 
-        // ---------------- POS TERMINAL ----------------
         setPosCategory(cat) {
             state.posFilter.category = cat;
             renderMain();
@@ -405,7 +410,7 @@
         posChargeOrder() {
             if (!state.posTicket.items.length) return toast('Add at least one item to the POS ticket.', 'error');
             const subtotal = state.posTicket.items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-            const discount = state.posTicket.staffDiscount ? Number((subtotal * 0.10).toFixed(2)) : 0;
+            const discount = state.posTicket.staffDiscount ? Number((subtotal * 0.1).toFixed(2)) : 0;
 
             const order = {
                 id: nextId(state.db.orders),
@@ -416,7 +421,7 @@
                 payment: state.posTicket.payment,
                 customer_id: Number(state.posTicket.customerId),
                 discount,
-                items: JSON.parse(JSON.stringify(state.posTicket.items))
+                items: structuredClone(state.posTicket.items)
             };
 
             order.items.forEach(item => {
@@ -433,7 +438,6 @@
             toast(`POS Ticket ${order.order_no} charged & sent to kitchen!`);
         },
 
-        // ---------------- KITCHEN KANBAN & RECEIPT ----------------
         advanceOrderStatus(orderId) {
             const order = state.db.orders.find(o => Number(o.id) === Number(orderId));
             if (!order) return;
@@ -473,7 +477,6 @@
             document.getElementById('receiptModal').classList.add('hidden');
         },
 
-        // ---------------- ADMIN CRUD ----------------
         adjustStock(productId, delta) {
             const p = getProduct(productId);
             if (!p) return;
@@ -482,7 +485,7 @@
             renderMain();
         },
         openProductModal(productId = null) {
-            state.editingProduct = productId ? JSON.parse(JSON.stringify(getProduct(productId))) : {
+            state.editingProduct = productId ? structuredClone(getProduct(productId)) : {
                 id: null,
                 name: '',
                 category_id: state.db.categories[0]?.id || 1,
@@ -499,15 +502,15 @@
             e.preventDefault();
             const f = e.target;
             const name = f.name.value.trim();
-            const price = parseFloat(f.price.value);
-            const stock = parseInt(f.stock.value, 10);
-            const category_id = parseInt(f.category_id.value, 10);
+            const price = Number.parseFloat(f.price.value);
+            const stock = Number.parseInt(f.stock.value, 10);
+            const category_id = Number.parseInt(f.category_id.value, 10);
             const badge = f.badge.value.trim();
             const image_url = f.image_url.value.trim() || FALLBACK_IMG;
             const description = f.description.value.trim();
             const customizableDrink = f.customizableDrink.checked;
 
-            if (!name || isNaN(price) || price <= 0 || isNaN(stock) || stock < 0) {
+            if (!name || Number.isNaN(price) || price <= 0 || Number.isNaN(stock) || stock < 0) {
                 return toast('Please enter a valid name, price, and stock.', 'error');
             }
 
@@ -546,7 +549,7 @@
 
         openCategoryModal(catId = null) {
             state.editingCategory = catId
-                ? JSON.parse(JSON.stringify(getCategory(catId)))
+                ? structuredClone(getCategory(catId))
                 : { id: null, name: '', description: '' };
             renderAdminCrudModal('category');
         },
@@ -581,7 +584,7 @@
 
         openCustomerModal(custId = null) {
             state.editingCustomer = custId
-                ? JSON.parse(JSON.stringify(getCustomer(custId)))
+                ? structuredClone(getCustomer(custId))
                 : { id: null, name: '', email: '', phone: '' };
             renderAdminCrudModal('customer');
         },
@@ -648,7 +651,6 @@
         renderHeaderCounts();
     }
 
-    // ---------------- RENDERERS ----------------
     function renderHeaderCounts() {
         const cartCount = state.cart.reduce((s, i) => s + i.quantity, 0);
         const badge = document.getElementById('navCartCount');
@@ -688,9 +690,13 @@
                 getCategory(p.category_id).name.toLowerCase().includes(q)
             );
         }
-        if (state.storeFilter.sort === 'price-asc') list.sort((a, b) => a.price - b.price);
-        else if (state.storeFilter.sort === 'price-desc') list.sort((a, b) => b.price - a.price);
-        else list.sort((a, b) => Number(b.featured) - Number(a.featured) || a.id - b.id);
+        if (state.storeFilter.sort === 'price-asc') {
+            list.sort((a, b) => a.price - b.price);
+        } else if (state.storeFilter.sort === 'price-desc') {
+            list.sort((a, b) => b.price - a.price);
+        } else {
+            list.sort((a, b) => Number(b.featured) - Number(a.featured) || a.id - b.id);
+        }
         return list;
     }
 
@@ -706,31 +712,34 @@
         return items.map(p => {
             const cat = getCategory(p.category_id);
             const soldOut = p.stock <= 0;
+            const lowStockBadge = (p.stock <= 10 && p.stock > 0)
+                ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/90 text-stone-950">${p.stock} left</span>`
+                : '';
             return `
             <div class="group card-zoom rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-sm hover:shadow-xl transition duration-300 flex flex-col overflow-hidden">
-                <div class="relative h-52 overflow-hidden bg-stone-200 dark:bg-stone-800 cursor-pointer" onclick="EB.openCustomizer(${p.id})">
-                    <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" loading="lazy"
-                         onerror="this.src='${FALLBACK_IMG}'"
-                         class="w-full h-full object-cover">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60"></div>
+                <button type="button" onclick="EB.openCustomizer(${p.id})" class="relative h-52 w-full overflow-hidden bg-stone-200 dark:bg-stone-800 text-left">
+                    <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover">
+                    <span class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60"></span>
                     ${p.badge ? `<span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-stone-950/80 text-amber-200 backdrop-blur-md">${esc(p.badge)}</span>` : ''}
                     <span class="absolute bottom-3 left-3 text-xs font-medium text-white/90 bg-black/45 px-2.5 py-1 rounded-full backdrop-blur-sm">${esc(cat.name)}</span>
-                    ${p.stock <= 10 && p.stock > 0 ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/90 text-stone-950">${p.stock} left</span>` : ''}
-                </div>
+                    ${lowStockBadge}
+                </button>
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-start justify-between gap-2 mb-1.5">
-                        <h3 class="font-bold text-base sm:text-lg text-stone-900 dark:text-stone-100 leading-snug cursor-pointer hover:text-amber-600 transition" onclick="EB.openCustomizer(${p.id})">${esc(p.name)}</h3>
-                        <span class="font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">${fmtRM(p.price)}</span>
+                        <h3 class="font-bold text-base sm:text-lg text-stone-900 dark:text-stone-100 leading-snug">
+                            <button type="button" onclick="EB.openCustomizer(${p.id})" class="text-left hover:text-amber-600 transition">${esc(p.name)}</button>
+                        </h3>
+                        <span class="font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">${fmtUSD(p.price)}</span>
                     </div>
                     <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 line-clamp-2 flex-1 mb-4">${esc(p.description)}</p>
                     <div class="flex items-center gap-2 pt-3 border-t border-stone-100 dark:border-stone-800">
-                        <button onclick="EB.openCustomizer(${p.id})" ${soldOut ? 'disabled' : ''}
+                        <button type="button" onclick="EB.openCustomizer(${p.id})" ${soldOut ? 'disabled' : ''}
                                 class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-amber-600 hover:text-amber-600 transition disabled:opacity-40">
                             Customize
                         </button>
-                        <button onclick="EB.quickAdd(${p.id})" ${soldOut ? 'disabled' : ''}
+                        <button type="button" onclick="EB.quickAdd(${p.id})" ${soldOut ? 'disabled' : ''}
                                 class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-amber-600 text-white hover:bg-amber-600 dark:hover:bg-amber-500 transition disabled:opacity-40">
-                            ${soldOut ? 'Sold Out' : '+ Add to Bag'}
+                            ${soldOut ? 'Sold Out' : '+ Add to Cart'}
                         </button>
                     </div>
                 </div>
@@ -752,16 +761,13 @@
             }))
         ].map(c => {
             const active = String(state.storeFilter.category) === String(c.id);
-            return `<button onclick="EB.setStoreCategory('${c.id}')"
-                class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition ${active
-                    ? 'bg-stone-900 dark:bg-amber-600 text-white shadow'
-                    : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-800 hover:border-amber-500'}">
-                ${esc(c.name)}
-            </button>`;
+            const activeCls = active
+                ? 'bg-stone-900 dark:bg-amber-600 text-white shadow'
+                : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-800 hover:border-amber-500';
+            return `<button type="button" onclick="EB.setStoreCategory('${c.id}')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition ${activeCls}">${esc(c.name)}</button>`;
         }).join('');
 
         return `
-        <!-- Hero Section -->
         <section class="relative rounded-[2rem] overflow-hidden mb-10 shadow-2xl border border-stone-800/30">
             <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1800&q=85"
                  alt="Ember & Brew Espresso Bar"
@@ -772,7 +778,7 @@
                 <div class="lg:col-span-7 text-white">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wide uppercase mb-5">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Roastery Open · Order Ahead &amp; Table Service
+                        Specialty Café Open · Order Ahead &amp; Table Service
                     </div>
                     <h1 class="font-serif-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] mb-5">
                         Small-Batch Roasting.<br><span class="text-amber-400 italic">Artisanal Hospitality.</span>
@@ -784,10 +790,10 @@
                         <a href="#menuExplorer" class="px-6 py-3.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm shadow-lg shadow-amber-900/30 transition">
                             Order From Menu &darr;
                         </a>
-                        <button onclick="EB.openLatestOrderTracker()" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-md border border-white/20 transition">
+                        <button type="button" onclick="EB.openLatestOrderTracker()" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-md border border-white/20 transition">
                             Track Active Order
                         </button>
-                        <button onclick="EB.setView('pos')" class="px-6 py-3.5 rounded-full bg-stone-900/70 hover:bg-stone-900 text-amber-300 font-semibold text-sm border border-amber-500/30 transition">
+                        <button type="button" onclick="EB.setView('pos')" class="px-6 py-3.5 rounded-full bg-stone-900/70 hover:bg-stone-900 text-amber-300 font-semibold text-sm border border-amber-500/30 transition">
                             Try Staff POS Mode &rarr;
                         </button>
                     </div>
@@ -796,14 +802,14 @@
                 <div class="lg:col-span-5">
                     <div class="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-6 text-white shadow-2xl">
                         <div class="flex items-center justify-between mb-4">
-                            <span class="text-xs uppercase tracking-wider text-amber-300 font-bold">Roaster Perks &amp; Promo Codes</span>
+                            <span class="text-xs uppercase tracking-wider text-amber-300 font-bold">House Perks &amp; Promo Codes</span>
                             <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Live Demo</span>
                         </div>
                         <div class="space-y-3 text-sm">
                             <div class="p-3 rounded-2xl bg-black/30 flex items-center justify-between">
                                 <div>
                                     <div class="font-bold text-amber-200">EMBER10</div>
-                                    <div class="text-xs text-stone-300">10% off your entire bag at checkout</div>
+                                    <div class="text-xs text-stone-300">10% off your entire cart at checkout</div>
                                 </div>
                                 <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white/10">10% OFF</span>
                             </div>
@@ -818,7 +824,7 @@
                         <div class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-white/15 text-center">
                             <div>
                                 <div class="text-xl font-bold">${state.db.products.length}</div>
-                                <div class="text-[11px] text-stone-300">Craft Items</div>
+                                <div class="text-[11px] text-stone-300">Menu Items</div>
                             </div>
                             <div>
                                 <div class="text-xl font-bold">100%</div>
@@ -834,13 +840,12 @@
             </div>
         </section>
 
-        <!-- Craft Pillars -->
         <section class="grid md:grid-cols-3 gap-4 mb-10">
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-start gap-4">
                 <div class="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center font-bold text-lg shrink-0">01</div>
                 <div>
-                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Ethical Single-Origin Beans</h3>
-                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Direct-trade lots roasted weekly in micro-batches for peak sweetness and clarity.</p>
+                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Small-Batch Roasted Beans</h3>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Specialty lots roasted weekly in micro-batches for balanced sweetness and clarity.</p>
                 </div>
             </div>
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-start gap-4">
@@ -853,26 +858,27 @@
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-start gap-4">
                 <div class="w-11 h-11 rounded-2xl bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 flex items-center justify-center font-bold text-lg shrink-0">03</div>
                 <div>
-                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Synced POS &amp; Kitchen Board</h3>
-                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Every online or POS order flows straight to the Kitchen Kanban &amp; Admin Analytics.</p>
+                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Cashier &rarr; Kitchen Pipeline</h3>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Every online or POS order flows from Cashier Queue to Kitchen Prep &amp; Admin Analytics.</p>
                 </div>
             </div>
         </section>
 
-        <!-- Menu Explorer -->
         <section id="menuExplorer" class="scroll-mt-24">
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
                 <div>
                     <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Handcrafted Daily</span>
-                    <h2 class="font-serif-display text-3xl font-bold text-stone-900 dark:text-stone-100">Explore Our Menu</h2>
+                    <h2 class="font-serif-display text-3xl font-bold text-stone-900 dark:text-stone-100">Full Café Menu</h2>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
                     <input type="search"
+                           aria-label="Search menu items"
                            placeholder="Search espresso, matcha, croissant..."
                            value="${esc(state.storeFilter.search)}"
                            oninput="EB.setStoreSearch(this.value)"
                            class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 focus:outline-none focus:border-amber-500 w-full sm:w-64">
-                    <select onchange="EB.setStoreSort(this.value)"
+                    <select aria-label="Sort menu items"
+                            onchange="EB.setStoreSort(this.value)"
                             class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 focus:outline-none focus:border-amber-500">
                         <option value="featured" ${state.storeFilter.sort === 'featured' ? 'selected' : ''}>Sort: Featured</option>
                         <option value="price-asc" ${state.storeFilter.sort === 'price-asc' ? 'selected' : ''}>Price: Low to High</option>
@@ -891,7 +897,6 @@
         </section>`;
     }
 
-    // ---------------- POS VIEW ----------------
     function renderPosGridHTML() {
         let items = [...state.db.products];
         if (state.posFilter.category !== 'all') {
@@ -903,14 +908,14 @@
         }
 
         return items.map(p => `
-            <button onclick="EB.posAddItem(${p.id})" ${p.stock <= 0 ? 'disabled' : ''}
+            <button type="button" onclick="EB.posAddItem(${p.id})" ${p.stock <= 0 ? 'disabled' : ''}
                 class="text-left group rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-3 hover:border-amber-500 hover:shadow-md transition flex flex-col disabled:opacity-40">
                 <div class="relative h-28 w-full rounded-xl overflow-hidden mb-2.5 bg-stone-100 dark:bg-stone-800">
-                    <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='${FALLBACK_IMG}'">
+                    <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                     <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-black/70 text-white">${p.stock} stk</span>
                 </div>
                 <div class="font-semibold text-xs sm:text-sm text-stone-900 dark:text-stone-100 line-clamp-1">${esc(p.name)}</div>
-                <div class="text-xs font-bold text-amber-600 dark:text-amber-400 mt-1">${fmtRM(p.price)}</div>
+                <div class="text-xs font-bold text-amber-600 dark:text-amber-400 mt-1">${fmtUSD(p.price)}</div>
             </button>
         `).join('');
     }
@@ -922,11 +927,11 @@
 
     function renderPosTicketHTML() {
         const subtotal = state.posTicket.items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-        const discount = state.posTicket.staffDiscount ? Number((subtotal * 0.10).toFixed(2)) : 0;
+        const discount = state.posTicket.staffDiscount ? Number((subtotal * 0.1).toFixed(2)) : 0;
         const taxable = Math.max(0, subtotal - discount);
-        const sst = taxable * 0.08;
-        const grand = taxable + sst;
-        const tendered = parseFloat(state.posTicket.cashTendered || 0);
+        const tax = taxable * 0.08;
+        const grand = taxable + tax;
+        const tendered = Number.parseFloat(state.posTicket.cashTendered || 0);
         const changeDue = tendered > grand ? tendered - grand : 0;
 
         return `
@@ -935,29 +940,28 @@
                     <h3 class="font-bold text-lg text-stone-900 dark:text-stone-100">Register Ticket</h3>
                     <p class="text-xs text-stone-500">Next ID: ${nextOrderNo()}</p>
                 </div>
-                <button onclick="EB.posClearTicket()" class="text-xs font-semibold text-red-600 hover:underline">Clear</button>
+                <button type="button" onclick="EB.posClearTicket()" class="text-xs font-semibold text-red-600 hover:underline">Clear</button>
             </div>
 
             <div class="space-y-2.5 my-3">
                 <div class="flex gap-2">
-                    <select onchange="EB.posSetField('customerId', this.value)"
+                    <select aria-label="Select customer" onchange="EB.posSetField('customerId', this.value)"
                             class="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         ${state.db.customers.map(c => `<option value="${c.id}" ${Number(state.posTicket.customerId) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`).join('')}
                     </select>
-                    <button onclick="EB.openCustomerModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ Guest</button>
+                    <button type="button" onclick="EB.openCustomerModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ Guest</button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
-                    ${['Dine-In', 'Takeaway'].map(t => `
-                        <button onclick="EB.posSetField('type', '${t}')"
-                            class="py-2 rounded-xl text-xs font-semibold border transition ${state.posTicket.type === t
-                                ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent'
-                                : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300'}">${t}</button>
-                    `).join('')}
+                    ${['Dine-In', 'Takeaway'].map(t => {
+                        const cls = state.posTicket.type === t
+                            ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent'
+                            : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300';
+                        return `<button type="button" onclick="EB.posSetField('type', '${t}')" class="py-2 rounded-xl text-xs font-semibold border transition ${cls}">${t}</button>`;
+                    }).join('')}
                 </div>
             </div>
 
-            <!-- Ticket Lines -->
             <div class="flex-1 overflow-y-auto max-h-64 space-y-2 py-2 border-y border-stone-100 dark:border-stone-800">
                 ${state.posTicket.items.length ? state.posTicket.items.map((item, idx) => {
                     const p = getProduct(item.product_id) || { name: 'Item' };
@@ -965,51 +969,50 @@
                     <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-stone-50 dark:bg-stone-800/60">
                         <div class="min-w-0 flex-1">
                             <div class="text-xs font-semibold truncate">${esc(p.name)}</div>
-                            <div class="text-[11px] text-stone-500">${fmtRM(item.unit_price)} each</div>
+                            <div class="text-[11px] text-stone-500">${fmtUSD(item.unit_price)} each</div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button onclick="EB.posStepQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">-</button>
+                            <button type="button" onclick="EB.posStepQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">-</button>
                             <span class="w-5 text-center text-xs font-bold">${item.quantity}</span>
-                            <button onclick="EB.posStepQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">+</button>
+                            <button type="button" onclick="EB.posStepQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">+</button>
                         </div>
-                        <div class="text-xs font-bold w-16 text-right">${fmtRM(item.unit_price * item.quantity)}</div>
+                        <div class="text-xs font-bold w-16 text-right">${fmtUSD(item.unit_price * item.quantity)}</div>
                     </div>`;
                 }).join('') : `<div class="py-10 text-center text-xs text-stone-400">Tap any product tile on the left to build an order.</div>`}
             </div>
 
-            <!-- Totals & Payment -->
             <div class="pt-3 space-y-2 text-xs">
                 <label class="flex items-center justify-between cursor-pointer">
                     <span class="text-stone-600 dark:text-stone-300 font-medium">Apply 10% Staff / Member Discount</span>
                     <input type="checkbox" ${state.posTicket.staffDiscount ? 'checked' : ''} onchange="EB.posSetField('staffDiscount', this.checked)" class="rounded accent-amber-600">
                 </label>
-                <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtRM(subtotal)}</span></div>
-                ${discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount (10%)</span><span>- ${fmtRM(discount)}</span></div>` : ''}
-                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtRM(sst)}</span></div>
+                <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtUSD(subtotal)}</span></div>
+                ${discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount (10%)</span><span>- ${fmtUSD(discount)}</span></div>` : ''}
+                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtUSD(tax)}</span></div>
                 <div class="flex justify-between text-base font-bold text-stone-900 dark:text-white pt-1 border-t border-stone-200 dark:border-stone-800">
-                    <span>Total Charge (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtRM(grand)}</span>
+                    <span>Total Charge (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtUSD(grand)}</span>
                 </div>
 
                 <div class="grid grid-cols-3 gap-1.5 pt-2">
-                    ${['Card', 'Apple Pay', 'Cash'].map(pm => `
-                        <button onclick="EB.posSetField('payment', '${pm}')"
-                            class="py-2 rounded-xl text-[11px] font-semibold border ${state.posTicket.payment === pm
-                                ? 'bg-amber-600 text-white border-amber-600'
-                                : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300'}">${pm}</button>
-                    `).join('')}
+                    ${['Card', 'Apple Pay', 'Cash'].map(pm => {
+                        const cls = state.posTicket.payment === pm
+                            ? 'bg-amber-600 text-white border-amber-600'
+                            : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300';
+                        return `<button type="button" onclick="EB.posSetField('payment', '${pm}')" class="py-2 rounded-xl text-[11px] font-semibold border ${cls}">${pm}</button>`;
+                    }).join('')}
                 </div>
 
                 ${state.posTicket.payment === 'Cash' ? `
                 <div class="flex items-center justify-between gap-2 pt-1">
-                    <input type="number" step="0.50" placeholder="Cash tendered ($)" value="${esc(state.posTicket.cashTendered)}"
+                    <input type="number" step="0.50" aria-label="Cash tendered in USD" placeholder="Cash tendered ($)" value="${esc(state.posTicket.cashTendered)}"
                            oninput="EB.posSetField('cashTendered', this.value)"
                            class="w-1/2 px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs">
-                    <span class="text-xs font-semibold text-emerald-600">Change: ${fmtRM(changeDue)}</span>
+                    <span class="text-xs font-semibold text-emerald-600">Change: ${fmtUSD(changeDue)}</span>
                 </div>` : ''}
 
-                <button onclick="EB.posChargeOrder()"
+                <button type="button" onclick="EB.posChargeOrder()"
                     class="w-full mt-2 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-900/20 transition">
-                    Charge ${fmtRM(grand)} &amp; Print Ticket
+                    Charge ${fmtUSD(grand)} &amp; Send to Kitchen
                 </button>
             </div>
         `;
@@ -1024,12 +1027,12 @@
         const tabs = [
             { id: 'all', name: 'All Items' },
             ...state.db.categories.map(c => ({ id: String(c.id), name: c.name }))
-        ].map(c => `
-            <button onclick="EB.setPosCategory('${c.id}')"
-                class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${String(state.posFilter.category) === String(c.id)
-                    ? 'bg-stone-900 dark:bg-amber-600 text-white'
-                    : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300'}">${esc(c.name)}</button>
-        `).join('');
+        ].map(c => {
+            const cls = String(state.posFilter.category) === String(c.id)
+                ? 'bg-stone-900 dark:bg-amber-600 text-white'
+                : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300';
+            return `<button type="button" onclick="EB.setPosCategory('${c.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${cls}">${esc(c.name)}</button>`;
+        }).join('');
 
         return `
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -1037,7 +1040,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Counter Register</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Cashier POS Terminal</h2>
             </div>
-            <input type="search" placeholder="Quick filter item..." value="${esc(state.posFilter.search)}"
+            <input type="search" aria-label="Quick filter POS items" placeholder="Quick filter item..." value="${esc(state.posFilter.search)}"
                    oninput="EB.setPosSearch(this.value)"
                    class="px-4 py-2 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 w-full sm:w-64">
         </div>
@@ -1055,7 +1058,6 @@
         </div>`;
     }
 
-    // ---------------- KITCHEN KANBAN VIEW ----------------
     function renderKitchenView() {
         const columns = [
             { status: 'Pending',   title: '1. Cashier Queue',     badgeClass: 'bg-amber-500/20 text-amber-600 dark:text-amber-400', btnLabel: 'Send to Kitchen →' },
@@ -1067,10 +1069,10 @@
         return `
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Real-Time Barista Display</span>
-                <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Kitchen &amp; Barista Kanban Board</h2>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Real-Time Order Pipeline</span>
+                <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Cashier &amp; Kitchen Preparation Board</h2>
             </div>
-            <button onclick="EB.setView('pos')" class="px-4 py-2 rounded-full text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ New Counter Ticket</button>
+            <button type="button" onclick="EB.setView('pos')" class="px-4 py-2 rounded-full text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ New Counter Ticket</button>
         </div>
 
         <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
@@ -1103,8 +1105,8 @@
                                     }).join('')}
                                 </ul>
                                 <div class="flex items-center justify-between text-xs pt-1">
-                                    <button onclick="EB.openReceipt(${o.id})" class="text-stone-500 hover:text-amber-600 font-semibold underline">Receipt (${fmtRM(totals.grand)})</button>
-                                    ${col.btnLabel ? `<button onclick="EB.advanceOrderStatus(${o.id})" class="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-600 transition">${col.btnLabel}</button>` : ''}
+                                    <button type="button" onclick="EB.openReceipt(${o.id})" class="text-stone-500 hover:text-amber-600 font-semibold underline">Receipt (${fmtUSD(totals.grand)})</button>
+                                    ${col.btnLabel ? `<button type="button" onclick="EB.advanceOrderStatus(${o.id})" class="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-600 transition">${col.btnLabel}</button>` : ''}
                                 </div>
                             </div>`;
                         }).join('') : `<div class="py-12 text-center text-xs text-stone-400">No tickets in ${col.status}</div>`}
@@ -1114,37 +1116,34 @@
         </div>`;
     }
 
-    // ---------------- ADMIN STUDIO & ANALYTICS ----------------
-    function renderAdminView() {
-        const activeOrders = state.db.orders.filter(o => o.status !== 'Cancelled');
-        const grossRevenue = activeOrders.reduce((s, o) => s + calcOrderTotals(o).grand, 0);
-        const avgTicket = activeOrders.length ? grossRevenue / activeOrders.length : 0;
-        const lowStock = state.db.products.filter(p => p.stock <= 15);
-
-        let tabContent = '';
+    function renderAdminTabContent() {
         if (state.adminTab === 'products') {
-            tabContent = `
+            return `
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <h3 class="font-bold text-lg">Menu Catalog (${state.db.products.length} items)</h3>
-                    <button onclick="EB.openProductModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Menu Item</button>
+                    <button type="button" onclick="EB.openProductModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Menu Item</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="text-xs uppercase text-stone-500 border-b border-stone-200 dark:border-stone-800">
                             <tr>
-                                <th class="py-3 pr-3">Product</th>
-                                <th class="py-3 px-3">Category</th>
-                                <th class="py-3 px-3 text-right">Price</th>
-                                <th class="py-3 px-3 text-center">Stock</th>
-                                <th class="py-3 pl-3 text-right">Actions</th>
+                                <th scope="col" class="py-3 pr-3">Product</th>
+                                <th scope="col" class="py-3 px-3">Category</th>
+                                <th scope="col" class="py-3 px-3 text-right">Price (USD)</th>
+                                <th scope="col" class="py-3 px-3 text-center">Stock</th>
+                                <th scope="col" class="py-3 pl-3 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-stone-100 dark:divide-stone-800">
-                            ${state.db.products.map(p => `
+                            ${state.db.products.map(p => {
+                                const stockCls = p.stock <= 15
+                                    ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400';
+                                return `
                                 <tr>
                                     <td class="py-3 pr-3">
                                         <div class="flex items-center gap-3">
-                                            <img src="${esc(p.image_url || FALLBACK_IMG)}" class="w-12 h-12 rounded-xl object-cover shrink-0" onerror="this.src='${FALLBACK_IMG}'">
+                                            <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0">
                                             <div>
                                                 <div class="font-semibold">${esc(p.name)}</div>
                                                 ${p.badge ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">${esc(p.badge)}</span>` : ''}
@@ -1152,28 +1151,30 @@
                                         </div>
                                     </td>
                                     <td class="py-3 px-3 text-xs">${esc(getCategory(p.category_id).name)}</td>
-                                    <td class="py-3 px-3 text-right font-semibold">${fmtRM(p.price)}</td>
+                                    <td class="py-3 px-3 text-right font-semibold">${fmtUSD(p.price)}</td>
                                     <td class="py-3 px-3">
                                         <div class="flex items-center justify-center gap-1.5">
-                                            <button onclick="EB.adjustStock(${p.id}, -5)" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">-5</button>
-                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${p.stock <= 15 ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'}">${p.stock}</span>
-                                            <button onclick="EB.adjustStock(${p.id}, 5)" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">+5</button>
+                                            <button type="button" onclick="EB.adjustStock(${p.id}, -5)" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">-5</button>
+                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${stockCls}">${p.stock}</span>
+                                            <button type="button" onclick="EB.adjustStock(${p.id}, 5)" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">+5</button>
                                         </div>
                                     </td>
                                     <td class="py-3 pl-3 text-right whitespace-nowrap space-x-1.5">
-                                        <button onclick="EB.openProductModal(${p.id})" class="px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">Edit</button>
-                                        <button onclick="EB.deleteProduct(${p.id})" class="px-3 py-1 rounded-full text-xs font-semibold border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">Delete</button>
+                                        <button type="button" onclick="EB.openProductModal(${p.id})" class="px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">Edit</button>
+                                        <button type="button" onclick="EB.deleteProduct(${p.id})" class="px-3 py-1 rounded-full text-xs font-semibold border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">Delete</button>
                                     </td>
-                                </tr>
-                            `).join('')}
+                                </tr>`;
+                            }).join('')}
                         </tbody>
                     </table>
                 </div>`;
-        } else if (state.adminTab === 'categories') {
-            tabContent = `
+        }
+
+        if (state.adminTab === 'categories') {
+            return `
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-bold text-lg">Categories (${state.db.categories.length})</h3>
-                    <button onclick="EB.openCategoryModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Category</button>
+                    <button type="button" onclick="EB.openCategoryModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Category</button>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-4">
                     ${state.db.categories.map(c => {
@@ -1185,27 +1186,29 @@
                                 <p class="text-xs text-stone-500 mt-1">${esc(c.description)}</p>
                             </div>
                             <div class="flex gap-1.5 shrink-0">
-                                <button onclick="EB.openCategoryModal(${c.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
-                                <button onclick="EB.deleteCategory(${c.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
+                                <button type="button" onclick="EB.openCategoryModal(${c.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
+                                <button type="button" onclick="EB.deleteCategory(${c.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
                             </div>
                         </div>`;
                     }).join('')}
                 </div>`;
-        } else if (state.adminTab === 'customers') {
-            tabContent = `
+        }
+
+        if (state.adminTab === 'customers') {
+            return `
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-bold text-lg">Registered Customers (${state.db.customers.length})</h3>
-                    <button onclick="EB.openCustomerModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Customer</button>
+                    <button type="button" onclick="EB.openCustomerModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Customer</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="text-xs uppercase text-stone-500 border-b border-stone-200 dark:border-stone-800">
                             <tr>
-                                <th class="py-3">Customer</th>
-                                <th class="py-3">Email &amp; Phone</th>
-                                <th class="py-3 text-center">Orders</th>
-                                <th class="py-3 text-right">Lifetime Spend</th>
-                                <th class="py-3 text-right">Actions</th>
+                                <th scope="col" class="py-3">Customer</th>
+                                <th scope="col" class="py-3">Email &amp; Phone</th>
+                                <th scope="col" class="py-3 text-center">Orders</th>
+                                <th scope="col" class="py-3 text-right">Lifetime Spend</th>
+                                <th scope="col" class="py-3 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-stone-100 dark:divide-stone-800">
@@ -1217,52 +1220,10 @@
                                     <td class="py-3 font-semibold">${esc(c.name)}</td>
                                     <td class="py-3 text-xs text-stone-500">${esc(c.email)}<br>${esc(c.phone)}</td>
                                     <td class="py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-bold">${custOrders.length}</span></td>
-                                    <td class="py-3 text-right font-semibold">${fmtRM(spend)}</td>
+                                    <td class="py-3 text-right font-semibold">${fmtUSD(spend)}</td>
                                     <td class="py-3 text-right space-x-1.5">
-                                        <button onclick="EB.openCustomerModal(${c.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
-                                        <button onclick="EB.deleteCustomer(${c.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
-                                    </td>
-                                </tr>`;
-                            }).join('')}
-                        </tbody>
-                    </table>
-                </div>`;
-        } else {
-            tabContent = `
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-bold text-lg">All Orders Ledger (${state.db.orders.length})</h3>
-                    <button onclick="EB.setView('pos')" class="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-semibold">+ Create POS Order</button>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead class="text-xs uppercase text-stone-500 border-b border-stone-200 dark:border-stone-800">
-                            <tr>
-                                <th class="py-3">Order No</th>
-                                <th class="py-3">Date</th>
-                                <th class="py-3">Customer</th>
-                                <th class="py-3">Status</th>
-                                <th class="py-3 text-right">Total (USD)</th>
-                                <th class="py-3 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100 dark:divide-stone-800">
-                            ${state.db.orders.map(o => {
-                                const totals = calcOrderTotals(o);
-                                return `
-                                <tr>
-                                    <td class="py-3 font-bold text-amber-700 dark:text-amber-400">${esc(o.order_no)}</td>
-                                    <td class="py-3 text-xs">${esc(o.order_date)}</td>
-                                    <td class="py-3 font-medium">${esc(getCustomer(o.customer_id).name)}</td>
-                                    <td class="py-3">
-                                        <select onchange="EB.setOrderStatus(${o.id}, this.value)"
-                                                class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                            ${['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                                        </select>
-                                    </td>
-                                    <td class="py-3 text-right font-bold">${fmtRM(totals.grand)}</td>
-                                    <td class="py-3 text-right space-x-1.5">
-                                        <button onclick="EB.openReceipt(${o.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Receipt</button>
-                                        <button onclick="EB.deleteOrder(${o.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
+                                        <button type="button" onclick="EB.openCustomerModal(${c.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
+                                        <button type="button" onclick="EB.deleteCustomer(${c.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
                                     </td>
                                 </tr>`;
                             }).join('')}
@@ -1272,21 +1233,69 @@
         }
 
         return `
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-lg">All Orders Ledger (${state.db.orders.length})</h3>
+                <button type="button" onclick="EB.setView('pos')" class="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-semibold">+ Create POS Order</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-stone-500 border-b border-stone-200 dark:border-stone-800">
+                        <tr>
+                            <th scope="col" class="py-3">Order No</th>
+                            <th scope="col" class="py-3">Date</th>
+                            <th scope="col" class="py-3">Customer</th>
+                            <th scope="col" class="py-3">Status</th>
+                            <th scope="col" class="py-3 text-right">Total (USD)</th>
+                            <th scope="col" class="py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100 dark:divide-stone-800">
+                        ${state.db.orders.map(o => {
+                            const totals = calcOrderTotals(o);
+                            return `
+                            <tr>
+                                <td class="py-3 font-bold text-amber-700 dark:text-amber-400">${esc(o.order_no)}</td>
+                                <td class="py-3 text-xs">${esc(o.order_date)}</td>
+                                <td class="py-3 font-medium">${esc(getCustomer(o.customer_id).name)}</td>
+                                <td class="py-3">
+                                    <select aria-label="Order status for ${esc(o.order_no)}" onchange="EB.setOrderStatus(${o.id}, this.value)"
+                                            class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                        ${['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                    </select>
+                                </td>
+                                <td class="py-3 text-right font-bold">${fmtUSD(totals.grand)}</td>
+                                <td class="py-3 text-right space-x-1.5">
+                                    <button type="button" onclick="EB.openReceipt(${o.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Receipt</button>
+                                    <button type="button" onclick="EB.deleteOrder(${o.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
+                                </td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+    }
+
+    function renderAdminView() {
+        const activeOrders = state.db.orders.filter(o => o.status !== 'Cancelled');
+        const grossRevenue = activeOrders.reduce((s, o) => s + calcOrderTotals(o).grand, 0);
+        const avgTicket = activeOrders.length ? grossRevenue / activeOrders.length : 0;
+        const lowStock = state.db.products.filter(p => p.stock <= 15);
+
+        return `
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Executive Overview &amp; Catalog CRUD</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Admin Studio &amp; Analytics</h2>
             </div>
-            <button onclick="EB.resetDemo()" class="px-4 py-2 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">
+            <button type="button" onclick="EB.resetDemo()" class="px-4 py-2 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">
                 ↺ Reset Demo Dataset
             </button>
         </div>
 
-        <!-- KPI Cards -->
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                 <div class="text-xs uppercase font-semibold text-stone-400">Gross Revenue</div>
-                <div class="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">${fmtRM(grossRevenue)}</div>
+                <div class="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">${fmtUSD(grossRevenue)}</div>
                 <div class="text-xs text-stone-500 mt-1">USD · Including 8% tax · Excl. cancelled</div>
             </div>
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
@@ -1296,7 +1305,7 @@
             </div>
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                 <div class="text-xs uppercase font-semibold text-stone-400">Average Order Value</div>
-                <div class="text-2xl sm:text-3xl font-bold mt-1">${fmtRM(avgTicket)}</div>
+                <div class="text-2xl sm:text-3xl font-bold mt-1">${fmtUSD(avgTicket)}</div>
                 <div class="text-xs text-stone-500 mt-1">Across ${state.db.customers.length} customers</div>
             </div>
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
@@ -1306,7 +1315,6 @@
             </div>
         </div>
 
-        <!-- Charts -->
         <div class="grid lg:grid-cols-12 gap-5 mb-8">
             <div class="lg:col-span-5 p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                 <h3 class="font-bold text-sm mb-3">Sales Revenue by Category</h3>
@@ -1322,7 +1330,6 @@
             </div>
         </div>
 
-        <!-- CRUD Sub-navigation -->
         <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
             <div class="flex gap-2 overflow-x-auto pb-4 mb-4 border-b border-stone-200 dark:border-stone-800">
                 ${[
@@ -1330,14 +1337,14 @@
                     { id: 'orders', label: `Orders (${state.db.orders.length})` },
                     { id: 'categories', label: `Categories (${state.db.categories.length})` },
                     { id: 'customers', label: `Customers (${state.db.customers.length})` }
-                ].map(t => `
-                    <button onclick="EB.setAdminTab('${t.id}')"
-                        class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${state.adminTab === t.id
-                            ? 'bg-stone-900 dark:bg-amber-600 text-white'
-                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300'}">${t.label}</button>
-                `).join('')}
+                ].map(t => {
+                    const cls = state.adminTab === t.id
+                        ? 'bg-stone-900 dark:bg-amber-600 text-white'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
+                    return `<button type="button" onclick="EB.setAdminTab('${t.id}')" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${cls}">${t.label}</button>`;
+                }).join('')}
             </div>
-            ${tabContent}
+            ${renderAdminTabContent()}
         </div>`;
     }
 
@@ -1362,7 +1369,7 @@
                 const prod = getProduct(it.product_id);
                 if (!prod) return;
                 const cat = getCategory(prod.category_id);
-                const price = it.unit_price !== undefined ? Number(it.unit_price) : Number(prod.price);
+                const price = it.unit_price === undefined ? Number(prod.price) : Number(it.unit_price);
                 catTotals[cat.name] = (catTotals[cat.name] || 0) + price * Number(it.quantity);
                 prodUnits[prod.name] = (prodUnits[prod.name] || 0) + Number(it.quantity);
             });
@@ -1415,7 +1422,6 @@
         });
     }
 
-    // ---------------- MODALS & DRAWERS ----------------
     function renderCustomizerModal() {
         const c = state.customizer;
         const p = c.product;
@@ -1423,15 +1429,15 @@
 
         let unit = Number(p.price);
         if (p.customizableDrink) {
-            if (c.size === 'Large') unit += 1.0;
+            if (c.size === 'Large') unit += 1;
             if (c.milk === 'Oat Milk' || c.milk === 'Almond Milk') unit += 0.75;
         }
         const total = unit * c.qty;
 
         document.getElementById('customizerModalBody').innerHTML = `
             <div class="relative h-52 bg-stone-200 dark:bg-stone-800">
-                <img src="${esc(p.image_url || FALLBACK_IMG)}" class="w-full h-full object-cover" onerror="this.src='${FALLBACK_IMG}'">
-                <button onclick="EB.closeCustomizer()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white font-bold">✕</button>
+                <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" class="w-full h-full object-cover">
+                <button type="button" aria-label="Close customizer" onclick="EB.closeCustomizer()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white font-bold">✕</button>
             </div>
             <div class="p-6 space-y-4">
                 <div class="flex items-start justify-between gap-3">
@@ -1439,67 +1445,66 @@
                         <span class="text-xs font-semibold text-amber-600">${esc(getCategory(p.category_id).name)}</span>
                         <h3 class="font-serif-display text-2xl font-bold">${esc(p.name)}</h3>
                     </div>
-                    <span class="text-lg font-bold text-amber-600">${fmtRM(unit)}</span>
+                    <span class="text-lg font-bold text-amber-600">${fmtUSD(unit)}</span>
                 </div>
                 <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400">${esc(p.description)}</p>
 
                 ${p.customizableDrink ? `
                 <div>
-                    <label class="block text-xs font-bold uppercase text-stone-500 mb-2">Cup Size</label>
+                    <div class="block text-xs font-bold uppercase text-stone-500 mb-2">Cup Size</div>
                     <div class="grid grid-cols-2 gap-2">
                         ${[
                             { v: 'Regular', l: 'Regular (12oz)' },
                             { v: 'Large', l: 'Large 16oz (+$1.00)' }
-                        ].map(o => `
-                            <button type="button" onclick="EB.updateCustomizerField('size', '${o.v}')"
-                                class="py-2.5 px-3 rounded-xl text-xs font-semibold border ${c.size === o.v ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700'}">${o.l}</button>
-                        `).join('')}
+                        ].map(o => {
+                            const cls = c.size === o.v ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
+                            return `<button type="button" onclick="EB.updateCustomizerField('size', '${o.v}')" class="py-2.5 px-3 rounded-xl text-xs font-semibold border ${cls}">${o.l}</button>`;
+                        }).join('')}
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-stone-500 mb-2">Milk Choice</label>
+                    <div class="block text-xs font-bold uppercase text-stone-500 mb-2">Milk Choice</div>
                     <div class="grid grid-cols-2 gap-2">
-                        ${['Whole Milk', 'Oat Milk', 'Almond Milk', 'Skim Milk'].map(m => `
-                            <button type="button" onclick="EB.updateCustomizerField('milk', '${m}')"
-                                class="py-2 px-3 rounded-xl text-xs font-semibold border ${c.milk === m ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700'}">
-                                ${m}${m === 'Oat Milk' || m === 'Almond Milk' ? ' (+$0.75)' : ''}
-                            </button>
-                        `).join('')}
+                        ${['Whole Milk', 'Oat Milk', 'Almond Milk', 'Skim Milk'].map(m => {
+                            const cls = c.milk === m ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
+                            const extra = (m === 'Oat Milk' || m === 'Almond Milk') ? ' (+$0.75)' : '';
+                            return `<button type="button" onclick="EB.updateCustomizerField('milk', '${m}')" class="py-2 px-3 rounded-xl text-xs font-semibold border ${cls}">${m}${extra}</button>`;
+                        }).join('')}
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-stone-500 mb-2">Sweetness Level</label>
+                    <div class="block text-xs font-bold uppercase text-stone-500 mb-2">Sweetness Level</div>
                     <div class="grid grid-cols-3 gap-2">
-                        ${['100% Regular', '70% Less Sweet', '0% Unsweetened'].map(s => `
-                            <button type="button" onclick="EB.updateCustomizerField('sweetness', '${s}')"
-                                class="py-2 px-2 rounded-xl text-[11px] font-semibold border ${c.sweetness === s ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700'}">${s}</button>
-                        `).join('')}
+                        ${['100% Regular', '70% Less Sweet', '0% Unsweetened'].map(s => {
+                            const cls = c.sweetness === s ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
+                            return `<button type="button" onclick="EB.updateCustomizerField('sweetness', '${s}')" class="py-2 px-2 rounded-xl text-[11px] font-semibold border ${cls}">${s}</button>`;
+                        }).join('')}
                     </div>
                 </div>` : `
                 <div>
-                    <label class="block text-xs font-bold uppercase text-stone-500 mb-2">Preparation</label>
+                    <div class="block text-xs font-bold uppercase text-stone-500 mb-2">Preparation</div>
                     <div class="grid grid-cols-2 gap-2">
-                        ${['Warmed', 'Room Temp'].map(s => `
-                            <button type="button" onclick="EB.updateCustomizerField('size', '${s}')"
-                                class="py-2.5 rounded-xl text-xs font-semibold border ${c.size === s ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700'}">${s}</button>
-                        `).join('')}
+                        ${['Warmed', 'Room Temp'].map(s => {
+                            const cls = c.size === s ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
+                            return `<button type="button" onclick="EB.updateCustomizerField('size', '${s}')" class="py-2.5 rounded-xl text-xs font-semibold border ${cls}">${s}</button>`;
+                        }).join('')}
                     </div>
                 </div>`}
 
                 <div>
-                    <input type="text" placeholder="Optional barista note (e.g. extra hot, cinnamon dust)..."
+                    <input type="text" aria-label="Optional barista note" placeholder="Optional barista note (e.g. extra hot, cinnamon dust)..."
                            value="${esc(c.note)}" oninput="EB.updateCustomizerField('note', this.value)"
                            class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                 </div>
 
                 <div class="flex items-center justify-between gap-3 pt-2">
                     <div class="flex items-center gap-2 border border-stone-200 dark:border-stone-700 rounded-xl px-2 py-1.5">
-                        <button onclick="EB.stepCustomizerQty(-1)" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">-</button>
+                        <button type="button" onclick="EB.stepCustomizerQty(-1)" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">-</button>
                         <span class="w-6 text-center font-bold text-sm">${c.qty}</span>
-                        <button onclick="EB.stepCustomizerQty(1)" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">+</button>
+                        <button type="button" onclick="EB.stepCustomizerQty(1)" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">+</button>
                     </div>
-                    <button onclick="EB.confirmCustomizerAdd()" class="flex-1 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
-                        Add to Bag · ${fmtRM(total)}
+                    <button type="button" onclick="EB.confirmCustomizerAdd()" class="flex-1 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
+                        Add to Cart · ${fmtUSD(total)}
                     </button>
                 </div>
             </div>`;
@@ -1507,78 +1512,71 @@
 
     function renderCartDrawer() {
         const subtotal = state.cart.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-        let discount = 0;
-        if (state.cartMeta.appliedPromo) {
-            discount = state.cartMeta.appliedPromo.type === 'percent'
-                ? (subtotal * state.cartMeta.appliedPromo.value) / 100
-                : state.cartMeta.appliedPromo.value;
-            discount = Math.min(subtotal, Number(discount.toFixed(2)));
-        }
+        const discount = computePromoDiscount(subtotal, state.cartMeta.appliedPromo);
         const taxable = Math.max(0, subtotal - discount);
-        const sst = taxable * 0.08;
-        const grand = taxable + sst;
+        const tax = taxable * 0.08;
+        const grand = taxable + tax;
 
         document.getElementById('cartDrawerBody').innerHTML = `
             <div class="flex items-center justify-between p-5 border-b border-stone-200 dark:border-stone-800">
                 <div>
-                    <h3 class="font-serif-display text-xl font-bold">Your Order Bag</h3>
+                    <h3 class="font-serif-display text-xl font-bold">Your Order Cart</h3>
                     <p class="text-xs text-stone-500">${state.cart.reduce((s, i) => s + i.quantity, 0)} item(s) selected</p>
                 </div>
-                <button onclick="EB.toggleCart(false)" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
+                <button type="button" aria-label="Close cart" onclick="EB.toggleCart(false)" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-5 space-y-4">
                 ${state.cart.length ? state.cart.map((item, idx) => `
                     <div class="flex gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/60 dark:border-stone-800">
-                        <img src="${esc(item.image_url || FALLBACK_IMG)}" class="w-14 h-14 rounded-xl object-cover shrink-0" onerror="this.src='${FALLBACK_IMG}'">
+                        <img src="${esc(item.image_url || FALLBACK_IMG)}" alt="${esc(item.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0">
                         <div class="flex-1 min-w-0">
                             <div class="font-bold text-sm truncate">${esc(item.name)}</div>
                             <div class="text-[11px] text-stone-500 mb-2">${esc(item.options)}</div>
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-1.5">
-                                    <button onclick="EB.stepCartItem(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">-</button>
+                                    <button type="button" onclick="EB.stepCartItem(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">-</button>
                                     <span class="text-xs font-bold w-5 text-center">${item.quantity}</span>
-                                    <button onclick="EB.stepCartItem(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">+</button>
+                                    <button type="button" onclick="EB.stepCartItem(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">+</button>
                                 </div>
-                                <span class="font-bold text-xs text-amber-600 dark:text-amber-400">${fmtRM(item.unit_price * item.quantity)}</span>
+                                <span class="font-bold text-xs text-amber-600 dark:text-amber-400">${fmtUSD(item.unit_price * item.quantity)}</span>
                             </div>
                         </div>
                     </div>
-                `).join('') : `<div class="py-16 text-center text-sm text-stone-400">Your bag is empty. Add specialty coffee or pastries from the menu!</div>`}
+                `).join('') : `<div class="py-16 text-center text-sm text-stone-400">Your cart is empty. Add specialty coffee or pastries from the menu!</div>`}
 
                 ${state.cart.length ? `
-                <!-- Promo & Order Details -->
                 <div class="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
                     <div class="flex gap-2">
-                        <input id="promoInput" type="text" placeholder="Promo code (EMBER10 / BREW15)" value="${esc(state.cartMeta.promoCode)}"
+                        <input id="promoInput" aria-label="Promo code" type="text" placeholder="Promo code (EMBER10 / BREW15)" value="${esc(state.cartMeta.promoCode)}"
                                class="flex-1 px-3 py-2 rounded-xl text-xs uppercase bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                        <button onclick="EB.applyPromo()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-stone-700 text-white">Apply</button>
+                        <button type="button" onclick="EB.applyPromo()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-stone-700 text-white">Apply</button>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        ${['Dine-In', 'Takeaway'].map(t => `
-                            <button onclick="EB.setCartMeta('type', '${t}')"
-                                class="py-2 rounded-xl text-xs font-semibold border ${state.cartMeta.type === t ? 'bg-amber-600 text-white border-amber-600' : 'border-stone-200 dark:border-stone-700'}">${t}</button>
-                        `).join('')}
+                        ${['Dine-In', 'Takeaway'].map(t => {
+                            const cls = state.cartMeta.type === t ? 'bg-amber-600 text-white border-amber-600' : 'border-stone-200 dark:border-stone-700';
+                            return `<button type="button" onclick="EB.setCartMeta('type', '${t}')" class="py-2 rounded-xl text-xs font-semibold border ${cls}">${t}</button>`;
+                        }).join('')}
                     </div>
 
                     <div>
                         <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
                             <span>Customer Profile</span>
-                            <button onclick="EB.setCartMeta('customerMode', '${state.cartMeta.customerMode === 'existing' ? 'new' : 'existing'}')" class="text-amber-600 underline">
+                            <button type="button" onclick="EB.setCartMeta('customerMode', '${state.cartMeta.customerMode === 'existing' ? 'new' : 'existing'}')" class="text-amber-600 underline">
                                 ${state.cartMeta.customerMode === 'existing' ? '+ Enter New Guest' : 'Choose Existing'}
                             </button>
                         </div>
                         ${state.cartMeta.customerMode === 'existing' ? `
-                            <select onchange="EB.setCartMeta('customerId', this.value)"
+                            <select aria-label="Select customer profile" onchange="EB.setCartMeta('customerId', this.value)"
                                     class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                                 ${state.db.customers.map(c => `<option value="${c.id}" ${Number(state.cartMeta.customerId) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.email)})</option>`).join('')}
                             </select>
                         ` : `
                             <div class="space-y-2">
-                                <input id="guestNameInput" type="text" placeholder="Your Full Name" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                <input id="guestEmailInput" type="email" placeholder="Email Address" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                <input id="guestPhoneInput" type="text" placeholder="Phone Number" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                <input id="guestNameInput" aria-label="Guest full name" type="text" placeholder="Your Full Name" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                <input id="guestEmailInput" aria-label="Guest email address" type="email" placeholder="Email Address" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                <input id="guestPhoneInput" aria-label="Guest phone number" type="text" placeholder="Phone Number" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                             </div>
                         `}
                     </div>
@@ -1587,14 +1585,14 @@
 
             ${state.cart.length ? `
             <div class="p-5 border-t border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900 space-y-1.5 text-xs">
-                <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtRM(subtotal)}</span></div>
-                ${discount > 0 ? `<div class="flex justify-between text-emerald-600 font-medium"><span>Promo (${esc(state.cartMeta.promoCode)})</span><span>- ${fmtRM(discount)}</span></div>` : ''}
-                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtRM(sst)}</span></div>
+                <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtUSD(subtotal)}</span></div>
+                ${discount > 0 ? `<div class="flex justify-between text-emerald-600 font-medium"><span>Promo (${esc(state.cartMeta.promoCode)})</span><span>- ${fmtUSD(discount)}</span></div>` : ''}
+                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtUSD(tax)}</span></div>
                 <div class="flex justify-between text-base font-bold pt-1.5 border-t border-stone-200 dark:border-stone-800">
-                    <span>Grand Total (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtRM(grand)}</span>
+                    <span>Grand Total (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtUSD(grand)}</span>
                 </div>
-                <button onclick="EB.submitStoreCheckout()" class="w-full mt-3 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
-                    Place Order &rarr; Send to Cashier · ${fmtRM(grand)}
+                <button type="button" onclick="EB.submitStoreCheckout()" class="w-full mt-3 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
+                    Place Order &rarr; Send to Cashier · ${fmtUSD(grand)}
                 </button>
             </div>` : ''}
         `;
@@ -1614,15 +1612,14 @@
                         <h3 class="font-serif-display text-2xl font-bold">${esc(order.order_no)}</h3>
                         <p class="text-xs text-stone-500">${esc(order.order_date)} · ${esc(order.type || 'Dine-In')} · Paid via ${esc(order.payment || 'Card')}</p>
                     </div>
-                    <button onclick="EB.closeReceipt()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold print:hidden">✕</button>
+                    <button type="button" aria-label="Close receipt" onclick="EB.closeReceipt()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold print:hidden">✕</button>
                 </div>
 
-                <!-- Live Progress Stepper -->
-                ${order.status !== 'Cancelled' ? `
+                ${order.status === 'Cancelled' ? `<div class="p-3 rounded-xl bg-red-500/15 text-red-600 text-xs font-bold text-center">Order Cancelled</div>` : `
                 <div class="p-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 print:hidden">
                     <div class="flex items-center justify-between text-xs font-semibold mb-2">
-                        <span>Live Barista Status: <strong class="text-amber-600 dark:text-amber-400">${esc(order.status)}</strong></span>
-                        ${currentIdx < steps.length - 1 ? `<button onclick="EB.advanceOrderStatus(${order.id})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px]">Simulate Next Step &rarr;</button>` : `<span class="text-emerald-600">Served ✓</span>`}
+                        <span>Live Kitchen Status: <strong class="text-amber-600 dark:text-amber-400">${esc(order.status)}</strong></span>
+                        ${currentIdx < steps.length - 1 ? `<button type="button" onclick="EB.advanceOrderStatus(${order.id})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px]">Simulate Next Step &rarr;</button>` : `<span class="text-emerald-600">Served ✓</span>`}
                     </div>
                     <div class="grid grid-cols-4 gap-1.5">
                         ${steps.map((st, idx) => `
@@ -1632,7 +1629,7 @@
                             </div>
                         `).join('')}
                     </div>
-                </div>` : `<div class="p-3 rounded-xl bg-red-500/15 text-red-600 text-xs font-bold text-center">Order Cancelled</div>`}
+                </div>`}
 
                 <div class="text-xs border-y border-dashed border-stone-300 dark:border-stone-700 py-3 space-y-1">
                     <div><strong>Customer:</strong> ${esc(cust.name)}</div>
@@ -1642,28 +1639,28 @@
                 <div class="space-y-2 text-xs">
                     ${(order.items || []).map(it => {
                         const prod = getProduct(it.product_id) || { name: 'Item', price: 0 };
-                        const price = it.unit_price !== undefined ? Number(it.unit_price) : Number(prod.price);
+                        const price = it.unit_price === undefined ? Number(prod.price) : Number(it.unit_price);
                         return `
                         <div class="flex justify-between gap-2">
                             <div>
                                 <span class="font-bold">${it.quantity}× ${esc(prod.name)}</span>
                                 ${it.options ? `<div class="text-[11px] text-stone-500">${esc(it.options)}</div>` : ''}
                             </div>
-                            <span class="font-semibold whitespace-nowrap">${fmtRM(price * it.quantity)}</span>
+                            <span class="font-semibold whitespace-nowrap">${fmtUSD(price * it.quantity)}</span>
                         </div>`;
                     }).join('')}
                 </div>
 
                 <div class="border-t border-dashed border-stone-300 dark:border-stone-700 pt-3 space-y-1 text-xs">
-                    <div class="flex justify-between"><span>Subtotal</span><span>${fmtRM(totals.subtotal)}</span></div>
-                    ${totals.discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount</span><span>- ${fmtRM(totals.discount)}</span></div>` : ''}
-                    <div class="flex justify-between"><span>Tax (8%)</span><span>${fmtRM(totals.sst)}</span></div>
-                    <div class="flex justify-between text-base font-bold pt-1"><span>Grand Total (USD)</span><span class="text-amber-600">${fmtRM(totals.grand)}</span></div>
+                    <div class="flex justify-between"><span>Subtotal</span><span>${fmtUSD(totals.subtotal)}</span></div>
+                    ${totals.discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount</span><span>- ${fmtUSD(totals.discount)}</span></div>` : ''}
+                    <div class="flex justify-between"><span>Tax (8%)</span><span>${fmtUSD(totals.tax)}</span></div>
+                    <div class="flex justify-between text-base font-bold pt-1"><span>Grand Total (USD)</span><span class="text-amber-600">${fmtUSD(totals.grand)}</span></div>
                 </div>
 
                 <div class="flex gap-2 pt-2 print:hidden">
-                    <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Print Thermal Receipt</button>
-                    <button onclick="EB.closeReceipt()" class="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white text-xs font-semibold">Done</button>
+                    <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Print Thermal Receipt</button>
+                    <button type="button" onclick="EB.closeReceipt()" class="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white text-xs font-semibold">Done</button>
                 </div>
             </div>`;
     }
@@ -1679,27 +1676,27 @@
                 <h3 class="font-serif-display text-xl font-bold mb-4">${p.id ? 'Edit Menu Item' : 'Add Menu Item'}</h3>
                 <form onsubmit="EB.saveProductForm(event)" class="space-y-3 text-xs sm:text-sm">
                     <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-stone-50 dark:bg-stone-800">
-                        <img id="modalImgPreview" src="${esc(p.image_url || FALLBACK_IMG)}" class="w-16 h-16 rounded-xl object-cover" onerror="this.src='${FALLBACK_IMG}'">
+                        <img id="modalImgPreview" src="${esc(p.image_url || FALLBACK_IMG)}" alt="Preview" class="w-16 h-16 rounded-xl object-cover">
                         <div class="text-xs text-stone-500">Paste any Unsplash or web image URL below to preview live.</div>
                     </div>
                     <div class="grid grid-cols-3 gap-2">
-                        <input name="name" placeholder="Product Name *" value="${esc(p.name)}" required class="col-span-2 px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                        <input name="badge" placeholder="Badge (e.g. Signature)" value="${esc(p.badge || '')}" class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <input name="name" aria-label="Product Name" placeholder="Product Name *" value="${esc(p.name)}" required class="col-span-2 px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <input name="badge" aria-label="Badge" placeholder="Badge (e.g. Signature)" value="${esc(p.badge || '')}" class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     </div>
                     <div class="grid grid-cols-3 gap-2">
-                        <select name="category_id" class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <select name="category_id" aria-label="Category" class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                             ${state.db.categories.map(c => `<option value="${c.id}" ${Number(p.category_id) === Number(c.id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
                         </select>
-                        <input name="price" type="number" step="0.01" placeholder="Price (USD) *" value="${esc(p.price)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                        <input name="stock" type="number" placeholder="Stock *" value="${esc(p.stock)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <input name="price" aria-label="Price in USD" type="number" step="0.01" placeholder="Price (USD) *" value="${esc(p.price)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <input name="stock" aria-label="Stock quantity" type="number" placeholder="Stock *" value="${esc(p.stock)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     </div>
-                    <input name="image_url" type="url" placeholder="https://images.unsplash.com/..." value="${esc(p.image_url || '')}"
+                    <input name="image_url" aria-label="Image URL" type="url" placeholder="https://images.unsplash.com/..." value="${esc(p.image_url || '')}"
                            oninput="if(this.value) document.getElementById('modalImgPreview').src = this.value"
                            class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                    <textarea name="description" rows="2" placeholder="Flavor notes & description..." class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">${esc(p.description || '')}</textarea>
+                    <textarea name="description" aria-label="Description" rows="2" placeholder="Flavor notes & description..." class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">${esc(p.description || '')}</textarea>
                     <label class="flex items-center gap-2 text-xs">
                         <input type="checkbox" name="customizableDrink" ${p.customizableDrink ? 'checked' : ''} class="accent-amber-600">
-                        Enable beverage size, milk &amp; sweetness customizer
+                        <span>Enable beverage size, milk &amp; sweetness customizer</span>
                     </label>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" onclick="EB.closeCrudModal()" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
@@ -1711,8 +1708,8 @@
             body.innerHTML = `
                 <h3 class="font-serif-display text-xl font-bold mb-4">${c.id ? 'Edit Category' : 'Add Category'}</h3>
                 <form onsubmit="EB.saveCategoryForm(event)" class="space-y-3 text-sm">
-                    <input name="name" placeholder="Category Name *" value="${esc(c.name)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                    <textarea name="description" rows="3" placeholder="Category description *" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">${esc(c.description)}</textarea>
+                    <input name="name" aria-label="Category Name" placeholder="Category Name *" value="${esc(c.name)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    <textarea name="description" aria-label="Category Description" rows="3" placeholder="Category description *" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">${esc(c.description)}</textarea>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" onclick="EB.closeCrudModal()" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
                         <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Category</button>
@@ -1723,9 +1720,9 @@
             body.innerHTML = `
                 <h3 class="font-serif-display text-xl font-bold mb-4">${c.id ? 'Edit Customer' : 'Register Customer'}</h3>
                 <form onsubmit="EB.saveCustomerForm(event)" class="space-y-3 text-sm">
-                    <input name="name" placeholder="Full Name *" value="${esc(c.name)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                    <input name="email" type="email" placeholder="Email Address *" value="${esc(c.email)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                    <input name="phone" placeholder="Phone Number *" value="${esc(c.phone)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    <input name="name" aria-label="Customer Full Name" placeholder="Full Name *" value="${esc(c.name)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    <input name="email" aria-label="Customer Email" type="email" placeholder="Email Address *" value="${esc(c.email)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    <input name="phone" aria-label="Customer Phone" placeholder="Phone Number *" value="${esc(c.phone)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" onclick="EB.closeCrudModal()" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
                         <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Customer</button>
