@@ -1,12 +1,12 @@
 # Ember & Brew — Specialty Coffee Storefront, POS & Full-Stack Platform
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-c86d3b?style=for-the-badge)](https://osman-builds.github.io/cafe-order-app/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-cafe.mysubshield.me-c86d3b?style=for-the-badge)](https://cafe.mysubshield.me)
 [![Laravel 13](https://img.shields.io/badge/Backend-Laravel_13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![MySQL](https://img.shields.io/badge/Database-MySQL_8-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com)
 
 **Ember & Brew** is a modern full-stack café ordering, Point-of-Sale (POS), barista Kanban, and executive analytics platform engineered by **Abdullahi Osman**.
 
-- **Live Interactive Demo (GitHub Pages)**: [https://osman-builds.github.io/cafe-order-app/](https://osman-builds.github.io/cafe-order-app/)
+- **Live Interactive Demo**: [https://cafe.mysubshield.me](https://cafe.mysubshield.me)
 - **Full-Stack Backend**: Laravel 13 + MySQL + Role-Based Authorization (`Admin` & `Cashier`) + Bootstrap 5 / Vite
 
 ---
