@@ -23,24 +23,24 @@
 </head>
 <body class="bg-[#fbf7f2] dark:bg-stone-950 text-stone-900 dark:text-stone-100 min-h-screen flex flex-col transition-colors duration-200">
 
-    <!-- Sticky Glassmorphic Brand & Workspace Switcher Bar -->
+    <!-- Sticky Glassmorphic Single-Row Top Bar -->
     <header class="sticky top-0 z-40 bg-[#1c130e]/95 glass-nav border-b border-white/10 text-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             <!-- Brand Logo -->
-            <button type="button" onclick="EB.setView('storefront')" class="flex items-center gap-2.5 text-left group">
+            <button type="button" onclick="EB.setView('storefront')" class="flex items-center gap-2.5 text-left group shrink-0">
                 <span class="w-9 h-9 rounded-full bg-amber-600 flex items-center justify-center shadow-md group-hover:scale-105 transition">
                     <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
                     </svg>
                 </span>
                 <span>
-                    <span class="block font-serif-display font-bold text-lg leading-none tracking-tight">Ember &amp; Brew</span>
-                    <span class="block text-[10px] text-amber-300/90 tracking-widest uppercase mt-0.5">Specialty Roasters</span>
+                    <span class="block font-serif-display font-bold text-base sm:text-lg leading-none tracking-tight">Ember &amp; Brew</span>
+                    <span class="block text-[9px] sm:text-[10px] text-amber-300/90 tracking-widest uppercase mt-0.5">Specialty Roasters</span>
                 </span>
             </button>
 
-            <!-- 4-in-1 Interactive Mode Switcher -->
-            <nav aria-label="Workspace switcher" class="flex items-center gap-1 bg-white/5 p-1 rounded-full border border-white/10 overflow-x-auto max-w-full">
+            <!-- Desktop 4-in-1 Mode Switcher (hidden on mobile phones) -->
+            <nav aria-label="Workspace switcher" class="hidden md:flex items-center gap-1 bg-white/5 p-1 rounded-full border border-white/10">
                 <button type="button" id="navTab-storefront" onclick="EB.setView('storefront')">Storefront</button>
                 <button type="button" id="navTab-pos" onclick="EB.setView('pos')">Cashier POS</button>
                 <button type="button" id="navTab-kitchen" onclick="EB.setView('kitchen')" class="relative">
@@ -50,21 +50,54 @@
                 <button type="button" id="navTab-admin" onclick="EB.setView('admin')">Admin Studio</button>
             </nav>
 
-            <!-- Actions: Theme Toggle & Cart -->
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="EB.toggleTheme()" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 hover:bg-white/10 transition">
+            <!-- Right Actions: Theme, Cart, Mobile Hamburger -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" aria-label="Toggle color theme" onclick="EB.toggleTheme()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 hover:bg-white/10 transition">
                     <span id="themeIconLabel">☾ Dark</span>
                 </button>
-                <button type="button" onclick="EB.toggleCart(true)" class="relative px-4 py-1.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                <button type="button" onclick="EB.toggleCart(true)" class="relative px-3.5 sm:px-4 py-1.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
                     <span>Cart</span>
                     <span id="navCartCount" class="hidden px-1.5 py-0.2 rounded-full bg-stone-950 text-amber-300 text-[11px]">0</span>
                 </button>
+                <button type="button"
+                        id="mobileMenuBtn"
+                        aria-label="Toggle navigation menu"
+                        aria-expanded="false"
+                        aria-controls="mobileNavMenu"
+                        onclick="EB.toggleMobileMenu()"
+                        class="md:hidden w-9 h-9 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center transition">
+                    <svg id="hamburgerIcon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
+                    </svg>
+                    <svg id="closeMenuIcon" class="hidden" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+                    </svg>
+                </button>
             </div>
         </div>
+
+        <!-- Mobile Slide-Down Hamburger Menu -->
+        <nav id="mobileNavMenu" aria-label="Mobile navigation" class="hidden md:hidden border-t border-white/10 bg-[#1c130e] px-4 py-3 animate-fade-up">
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="mobTab-storefront" onclick="EB.setView('storefront')" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-left transition">
+                    Storefront
+                </button>
+                <button type="button" id="mobTab-pos" onclick="EB.setView('pos')" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-left transition">
+                    Cashier POS
+                </button>
+                <button type="button" id="mobTab-kitchen" onclick="EB.setView('kitchen')" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-left flex items-center justify-between transition">
+                    <span>Kitchen Board</span>
+                    <span id="mobKitchenCount" class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-stone-950 font-bold">0</span>
+                </button>
+                <button type="button" id="mobTab-admin" onclick="EB.setView('admin')" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-left transition">
+                    Admin Studio
+                </button>
+            </div>
+        </nav>
     </header>
 
     <!-- Main Dynamic Workspace -->
-    <main id="appMainRoot" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8"></main>
+    <main id="appMainRoot" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8"></main>
 
     <!-- Footer -->
     <footer class="border-t border-stone-200/80 dark:border-stone-800 py-8 mt-12">
