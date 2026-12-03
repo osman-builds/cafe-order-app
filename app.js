@@ -183,8 +183,21 @@
     }
 
     globalThis.EB = {
+        toggleMobileMenu(forceOpen) {
+            const menu = document.getElementById('mobileNavMenu');
+            const btn = document.getElementById('mobileMenuBtn');
+            const openIcon = document.getElementById('hamburgerIcon');
+            const closeIcon = document.getElementById('closeMenuIcon');
+            if (!menu) return;
+            const shouldOpen = forceOpen === undefined ? menu.classList.contains('hidden') : forceOpen;
+            menu.classList.toggle('hidden', !shouldOpen);
+            if (btn) btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            if (openIcon) openIcon.classList.toggle('hidden', shouldOpen);
+            if (closeIcon) closeIcon.classList.toggle('hidden', !shouldOpen);
+        },
         setView(view) {
             state.view = view;
+            this.toggleMobileMenu(false);
             renderAll();
             globalThis.scrollTo({ top: 0, behavior: 'smooth' });
         },
@@ -673,19 +686,27 @@
         }
 
         const activeKitchenCount = state.db.orders.filter(o => ['Pending', 'Preparing', 'Ready'].includes(o.status)).length;
-        const kBadge = document.getElementById('navKitchenCount');
-        if (kBadge) {
-            kBadge.textContent = activeKitchenCount;
-            kBadge.classList.toggle('hidden', activeKitchenCount === 0);
-        }
+        ['navKitchenCount', 'mobKitchenCount'].forEach(id => {
+            const kBadge = document.getElementById(id);
+            if (kBadge) {
+                kBadge.textContent = activeKitchenCount;
+                kBadge.classList.toggle('hidden', activeKitchenCount === 0);
+            }
+        });
 
         ['storefront', 'pos', 'kitchen', 'admin'].forEach(v => {
             const btn = document.getElementById('navTab-' + v);
-            if (!btn) return;
-            if (state.view === v) {
-                btn.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-600 text-white shadow transition';
-            } else {
-                btn.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-300 hover:text-white hover:bg-white/10 transition';
+            if (btn) {
+                btn.className = state.view === v
+                    ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-600 text-white shadow transition'
+                    : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-300 hover:text-white hover:bg-white/10 transition';
+            }
+            const mobBtn = document.getElementById('mobTab-' + v);
+            if (mobBtn) {
+                const extraFlex = v === 'kitchen' ? ' flex items-center justify-between' : '';
+                mobBtn.className = state.view === v
+                    ? `w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-left bg-amber-600 text-white shadow transition${extraFlex}`
+                    : `w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left bg-white/5 text-stone-200 hover:bg-white/10 border border-white/10 transition${extraFlex}`;
             }
         });
     }
