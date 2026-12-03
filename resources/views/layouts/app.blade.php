@@ -21,6 +21,9 @@
             --eb-amber-hover: #b15b2c;
             --eb-crema: #fbf7f2;
         }
+        html, body {
+            overflow-x: clip;
+        }
         body {
             background-color: var(--eb-crema);
             font-family: 'Plus Jakarta Sans', sans-serif;

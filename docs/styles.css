@@ -5,9 +5,27 @@
     --eb-crema: #fbf7f2;
 }
 
-html {
+html, body {
     scroll-behavior: smooth;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    margin: 0;
+    padding: 0;
+}
+
+.eb-container {
+    width: 100%;
+    max-width: 80rem;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+
+.eb-grid-child {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .font-serif-display {

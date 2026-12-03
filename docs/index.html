@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="./tailwind.css">
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./tailwind.css?v=4">
+    <link rel="stylesheet" href="./styles.css?v=4">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
             integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD"
@@ -24,8 +24,8 @@
 <body class="bg-[#fbf7f2] dark:bg-stone-950 text-stone-900 dark:text-stone-100 min-h-screen flex flex-col transition-colors duration-200">
 
     <!-- Sticky Glassmorphic Single-Row Top Bar -->
-    <header class="sticky top-0 z-40 bg-[#1c130e]/95 glass-nav border-b border-white/10 text-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <header class="sticky top-0 z-40 w-full bg-[#1c130e]/95 glass-nav border-b border-white/10 text-white">
+        <div class="eb-container max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             <!-- Brand Logo -->
             <button type="button" onclick="EB.setView('storefront')" class="flex items-center gap-2.5 text-left group shrink-0">
                 <span class="w-9 h-9 rounded-full bg-amber-600 flex items-center justify-center shadow-md group-hover:scale-105 transition">
@@ -97,11 +97,11 @@
     </header>
 
     <!-- Main Dynamic Workspace -->
-    <main id="appMainRoot" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8"></main>
+    <main id="appMainRoot" class="eb-container flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8"></main>
 
     <!-- Footer -->
-    <footer class="border-t border-stone-200/80 dark:border-stone-800 py-8 mt-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
+    <footer class="w-full border-t border-stone-200/80 dark:border-stone-800 py-8 mt-12">
+        <div class="eb-container max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
             <div>
                 <strong class="font-serif-display text-sm text-stone-800 dark:text-stone-200">Ember &amp; Brew</strong> &middot; Full-Stack Café Storefront, POS &amp; Laravel 13 Architecture
             </div>
@@ -136,7 +136,7 @@
     <!-- Toast Notifications -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-xs"></div>
 
-    <script src="./data.js"></script>
-    <script src="./app.js"></script>
+    <script src="./data.js?v=4"></script>
+    <script src="./app.js?v=4"></script>
 </body>
 </html>
