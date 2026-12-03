@@ -992,7 +992,13 @@
                             <button type="button" data-click="signOut" class="py-1.5 px-3 rounded-xl text-xs font-semibold border border-white/20 text-stone-200">Sign Out</button>
                         </div>
                     `}
-                </div>`;
+                </div>
+                ${!isStandaloneMode() && !pwaState.installed && (pwaState.deferredPrompt || pwaState.isIos) ? `
+                <div class="pt-3 mt-3 border-t border-white/10">
+                    <button type="button" data-click="promptInstallApp" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-amber-600/20 border border-amber-500/40 text-amber-300 hover:bg-amber-600/30 transition">
+                        Install Ember &amp; Brew App
+                    </button>
+                </div>` : ''}`;
         }
     }
 
@@ -2343,8 +2349,96 @@
         });
     }
 
+    const PWA_DISMISS_KEY = 'ember_brew_pwa_dismissed_v1';
+    const pwaState = {
+        deferredPrompt: null,
+        installed: false,
+        isIos: /iphone|ipad|ipod/i.test(globalThis.navigator?.userAgent || '')
+    };
+
+    function isStandaloneMode() {
+        return Boolean(
+            globalThis.matchMedia?.('(display-mode: standalone)').matches
+            || globalThis.navigator?.standalone === true
+        );
+    }
+
+    function updatePwaInstallBanner() {
+        const banner = document.getElementById('pwaInstallBanner');
+        if (!banner) return;
+        const dismissed = sessionStorage.getItem(PWA_DISMISS_KEY) === '1';
+        const standalone = isStandaloneMode() || pwaState.installed;
+        const canOfferInstall = !standalone && !dismissed && (Boolean(pwaState.deferredPrompt) || pwaState.isIos);
+        banner.classList.toggle('hidden', !canOfferInstall);
+
+        const sub = document.getElementById('pwaInstallSubtitle');
+        if (sub && pwaState.isIos && !pwaState.deferredPrompt) {
+            sub.textContent = 'Tap Share then "Add to Home Screen" for full-screen café ordering.';
+        }
+    }
+
+    function initPwa() {
+        pwaState.installed = isStandaloneMode();
+
+        globalThis.addEventListener('beforeinstallprompt', (event) => {
+            event.preventDefault();
+            pwaState.deferredPrompt = event;
+            updatePwaInstallBanner();
+            renderHeader();
+        });
+
+        globalThis.addEventListener('appinstalled', () => {
+            pwaState.deferredPrompt = null;
+            pwaState.installed = true;
+            updatePwaInstallBanner();
+            renderHeader();
+            toast('Ember & Brew installed on your device!');
+        });
+
+        globalThis.addEventListener('offline', () => {
+            toast('You are offline — browsing cached Ember & Brew menu.', 'info');
+        });
+
+        globalThis.addEventListener('online', () => {
+            toast('Back online!', 'success');
+        });
+
+        const swSupported = 'serviceWorker' in globalThis.navigator;
+        const secureOrigin = globalThis.location.protocol === 'https:'
+            || globalThis.location.hostname === 'localhost'
+            || globalThis.location.hostname === '127.0.0.1';
+        if (swSupported && secureOrigin) {
+            globalThis.navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        }
+
+        updatePwaInstallBanner();
+    }
+
+    globalThis.EB.promptInstallApp = async function () {
+        if (pwaState.deferredPrompt) {
+            pwaState.deferredPrompt.prompt();
+            const choice = await pwaState.deferredPrompt.userChoice;
+            if (choice?.outcome === 'accepted') {
+                pwaState.deferredPrompt = null;
+                updatePwaInstallBanner();
+            }
+            return;
+        }
+        if (pwaState.isIos) {
+            toast('In Safari, tap the Share button then "Add to Home Screen".', 'info');
+            return;
+        }
+        toast('Use your browser menu to Add to Home Screen.', 'info');
+    };
+
+    globalThis.EB.dismissInstallBanner = function () {
+        sessionStorage.setItem(PWA_DISMISS_KEY, '1');
+        updatePwaInstallBanner();
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         bindDelegatedEvents();
+        initPwa();
         renderAll();
     });
 })();

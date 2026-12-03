@@ -52,6 +52,7 @@
     --color-white: #fff;
     --spacing: 0.25rem;
     --container-xs: 20rem;
+    --container-sm: 24rem;
     --container-md: 28rem;
     --container-lg: 32rem;
     --container-xl: 36rem;
@@ -84,6 +85,7 @@
     --tracking-wide: 0.025em;
     --tracking-wider: 0.05em;
     --tracking-widest: 0.1em;
+    --leading-tight: 1.25;
     --leading-snug: 1.375;
     --leading-relaxed: 1.625;
     --radius-md: 0.375rem;
@@ -265,6 +267,9 @@
   .inset-0 {
     inset: 0px;
   }
+  .inset-x-4 {
+    inset-inline: calc(var(--spacing) * 4);
+  }
   .top-0 {
     top: 0px;
   }
@@ -285,6 +290,9 @@
   }
   .bottom-3 {
     bottom: calc(var(--spacing) * 3);
+  }
+  .bottom-4 {
+    bottom: calc(var(--spacing) * 4);
   }
   .bottom-5 {
     bottom: calc(var(--spacing) * 5);
@@ -859,6 +867,12 @@
   .bg-amber-600 {
     background-color: var(--color-amber-600);
   }
+  .bg-amber-600\/20 {
+    background-color: color-mix(in srgb, oklch(66.6% 0.179 58.318) 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-amber-600) 20%, transparent);
+    }
+  }
   .bg-black\/30 {
     background-color: color-mix(in srgb, #000 30%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1064,6 +1078,9 @@
   .p-3 {
     padding: calc(var(--spacing) * 3);
   }
+  .p-3\.5 {
+    padding: calc(var(--spacing) * 3.5);
+  }
   .p-4 {
     padding: calc(var(--spacing) * 4);
   }
@@ -1228,6 +1245,10 @@
   .leading-snug {
     --tw-leading: var(--leading-snug);
     line-height: var(--leading-snug);
+  }
+  .leading-tight {
+    --tw-leading: var(--leading-tight);
+    line-height: var(--leading-tight);
   }
   .font-bold {
     --tw-font-weight: var(--font-weight-bold);
@@ -1467,6 +1488,14 @@
     .hover\:bg-amber-600:hover {
       background-color: var(--color-amber-600);
     }
+    .hover\:bg-amber-600\/30:hover {
+      background-color: color-mix(in srgb, oklch(66.6% 0.179 58.318) 30%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-amber-600\/30:hover {
+        background-color: color-mix(in oklab, var(--color-amber-600) 30%, transparent);
+      }
+    }
     .hover\:bg-emerald-500:hover {
       background-color: var(--color-emerald-500);
     }
@@ -1537,6 +1566,12 @@
     opacity: 40%;
   }
   @media (width >= 40rem) {
+    .sm\:right-5 {
+      right: calc(var(--spacing) * 5);
+    }
+    .sm\:left-auto {
+      left: auto;
+    }
     .sm\:flex {
       display: flex;
     }
@@ -1548,6 +1583,9 @@
     }
     .sm\:w-auto {
       width: auto;
+    }
+    .sm\:max-w-sm {
+      max-width: var(--container-sm);
     }
     .sm\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));

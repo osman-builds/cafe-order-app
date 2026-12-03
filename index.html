@@ -2,19 +2,26 @@
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self'; base-uri 'self'; form-action 'self';">
+    <meta name="theme-color" content="#1c130e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ember &amp; Brew">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self';">
     <title>Ember &amp; Brew — Specialty Coffee &amp; Roastery</title>
     <meta name="description" content="Ember &amp; Brew specialty coffee and bakery storefront — order handcrafted espresso, ceremonial matcha, and fresh pastries online.">
+    <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="./tailwind.css?v=7">
-    <link rel="stylesheet" href="./styles.css?v=7">
+    <link rel="stylesheet" href="./tailwind.css?v=8">
+    <link rel="stylesheet" href="./styles.css?v=8">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
             integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD"
@@ -126,10 +133,27 @@
         <div id="crudModalBody" class="w-full max-w-lg rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-6 shadow-2xl animate-fade-up"></div>
     </div>
 
+    <!-- Mobile PWA Install Prompt Banner -->
+    <div id="pwaInstallBanner" class="hidden fixed bottom-4 inset-x-4 sm:left-auto sm:right-5 sm:max-w-sm z-40 rounded-2xl bg-[#1c130e] text-white border border-amber-500/30 p-3.5 shadow-2xl animate-fade-up">
+        <div class="flex items-center gap-3">
+            <img src="./icons/icon-192.png" alt="Ember &amp; Brew app icon" class="w-11 h-11 rounded-xl shrink-0">
+            <div class="flex-1 min-w-0">
+                <div class="font-bold text-xs sm:text-sm leading-tight">Install Ember &amp; Brew</div>
+                <p id="pwaInstallSubtitle" class="text-[11px] text-stone-300 mt-0.5 leading-snug">Add to your home screen for quick ordering &amp; offline menu access.</p>
+            </div>
+            <button type="button" data-click="promptInstallApp" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shrink-0 transition">
+                Install
+            </button>
+            <button type="button" aria-label="Dismiss install banner" data-click="dismissInstallBanner" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-stone-300 text-xs font-bold shrink-0 inline-flex items-center justify-center transition">
+                ✕
+            </button>
+        </div>
+    </div>
+
     <!-- Toast Notifications -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-xs"></div>
 
-    <script src="./data.js?v=5"></script>
-    <script src="./app.js?v=7"></script>
+    <script src="./data.js?v=8"></script>
+    <script src="./app.js?v=8"></script>
 </body>
 </html>
