@@ -21,6 +21,7 @@ class CafeOrderSystemTest extends TestCase
     private const ROUTE_ORDERS = '/orders';
     private const ROUTE_CATEGORIES = '/categories';
     private const ROUTE_CUSTOMERS = '/customers';
+    private const SUFFIX_CREATE = '/create';
     private const ADMIN_EMAIL = 'admin@emberandbrew.com';
     private const CASHIER_EMAIL = 'cashier@emberandbrew.com';
 
@@ -81,9 +82,9 @@ class CafeOrderSystemTest extends TestCase
             ->assertSee('Delete');
 
         $this->actingAs($admin)->get(self::ROUTE_CATEGORIES)->assertStatus(200);
-        $this->actingAs($admin)->get(self::ROUTE_CATEGORIES.'/create')->assertStatus(200);
+        $this->actingAs($admin)->get(self::ROUTE_CATEGORIES.self::SUFFIX_CREATE)->assertStatus(200);
         $this->actingAs($admin)->get(self::ROUTE_CUSTOMERS)->assertStatus(200);
-        $this->actingAs($admin)->get(self::ROUTE_CUSTOMERS.'/create')->assertStatus(200);
+        $this->actingAs($admin)->get(self::ROUTE_CUSTOMERS.self::SUFFIX_CREATE)->assertStatus(200);
     }
 
     public function test_cashier_authorization_rules_are_enforced(): void
@@ -103,7 +104,7 @@ class CafeOrderSystemTest extends TestCase
             ->assertDontSee('>Delete<', false);
 
         // ProductPolicy forbids cashier from create/store/edit/update/delete
-        $this->actingAs($cashier)->get(self::ROUTE_PRODUCTS.'/create')->assertStatus(403);
+        $this->actingAs($cashier)->get(self::ROUTE_PRODUCTS.self::SUFFIX_CREATE)->assertStatus(403);
         $this->actingAs($cashier)->post(self::ROUTE_PRODUCTS, [])->assertStatus(403);
         $this->actingAs($cashier)->get(self::ROUTE_PRODUCTS."/{$product->id}/edit")->assertStatus(403);
         $this->actingAs($cashier)->put(self::ROUTE_PRODUCTS."/{$product->id}", [])->assertStatus(403);
@@ -111,9 +112,9 @@ class CafeOrderSystemTest extends TestCase
 
         // Admin-only Gate returns 403 on Category and Customer routes
         $this->actingAs($cashier)->get(self::ROUTE_CATEGORIES)->assertStatus(403);
-        $this->actingAs($cashier)->get(self::ROUTE_CATEGORIES.'/create')->assertStatus(403);
+        $this->actingAs($cashier)->get(self::ROUTE_CATEGORIES.self::SUFFIX_CREATE)->assertStatus(403);
         $this->actingAs($cashier)->get(self::ROUTE_CUSTOMERS)->assertStatus(403);
-        $this->actingAs($cashier)->get(self::ROUTE_CUSTOMERS.'/create')->assertStatus(403);
+        $this->actingAs($cashier)->get(self::ROUTE_CUSTOMERS.self::SUFFIX_CREATE)->assertStatus(403);
     }
 
     public function test_product_crud_and_validation(): void
