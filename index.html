@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self'; base-uri 'self'; form-action 'self';">
     <title>Ember &amp; Brew — Specialty Coffee &amp; Roastery</title>
     <meta name="description" content="Ember &amp; Brew specialty coffee and bakery storefront — order handcrafted espresso, ceremonial matcha, and fresh pastries online.">
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="./tailwind.css?v=6">
-    <link rel="stylesheet" href="./styles.css?v=6">
+    <link rel="stylesheet" href="./tailwind.css?v=7">
+    <link rel="stylesheet" href="./styles.css?v=7">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
             integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD"
@@ -27,7 +27,7 @@
     <header class="sticky top-0 z-40 w-full bg-[#1c130e]/95 glass-nav border-b border-white/10 text-white">
         <div class="eb-container max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
             <!-- Brand Logo -->
-            <button type="button" onclick="EB.setView('storefront')" class="flex items-center gap-2.5 text-left group shrink-0">
+            <button type="button" data-click="setView" data-arg="storefront" class="flex items-center gap-2.5 text-left group shrink-0">
                 <span class="w-9 h-9 rounded-full bg-amber-600 flex items-center justify-center shadow-md group-hover:scale-105 transition">
                     <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
@@ -44,13 +44,13 @@
 
             <!-- Right Controls (uniform h-9 height for crisp mobile & desktop alignment) -->
             <div class="flex items-center gap-2 shrink-0">
-                <button type="button" aria-label="Toggle color theme" onclick="EB.toggleTheme()"
+                <button type="button" aria-label="Toggle color theme" data-click="toggleTheme"
                         class="h-9 px-2.5 sm:px-3 rounded-full text-xs font-semibold border border-white/15 hover:bg-white/10 inline-flex items-center justify-center gap-1 transition whitespace-nowrap">
                     <span id="themeIconSymbol" aria-hidden="true">☾</span>
                     <span id="themeIconText" class="hidden sm:inline">Dark</span>
                 </button>
 
-                <button type="button" id="headerCartBtn" onclick="EB.toggleCart(true)"
+                <button type="button" id="headerCartBtn" data-click="toggleCart" data-arg="true"
                         class="h-9 px-3 sm:px-3.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow transition whitespace-nowrap">
                     <span>Cart</span>
                     <span id="navCartCount" class="hidden px-1.5 py-0.5 rounded-full bg-stone-950 text-amber-300 text-[10px] leading-none">0</span>
@@ -65,7 +65,7 @@
                         aria-label="Toggle navigation menu"
                         aria-expanded="false"
                         aria-controls="mobileNavMenu"
-                        onclick="EB.toggleMobileMenu()"
+                        data-click="toggleMobileMenu"
                         class="md:hidden w-9 h-9 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 inline-flex items-center justify-center transition">
                     <svg id="hamburgerIcon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
                         <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
@@ -91,7 +91,7 @@
                 <strong class="font-serif-display text-sm text-stone-800 dark:text-stone-200">Ember &amp; Brew</strong> &middot; Specialty Coffee &amp; Bakery
             </div>
             <div class="flex flex-wrap items-center justify-center gap-4">
-                <button type="button" onclick="EB.openAuthModal('staff')" class="text-stone-600 dark:text-stone-300 hover:text-amber-600 font-semibold transition">
+                <button type="button" data-click="openAuthModal" data-arg="staff" class="text-stone-600 dark:text-stone-300 hover:text-amber-600 font-semibold transition">
                     Staff Sign In
                 </button>
                 <span>Built by <strong class="text-stone-800 dark:text-stone-200">Abdullahi Osman</strong></span>
@@ -112,7 +112,7 @@
 
     <!-- Slide-Over Cart Drawer -->
     <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
-        <button type="button" aria-label="Close cart drawer" onclick="EB.toggleCart(false)" class="flex-1 cursor-default"></button>
+        <button type="button" aria-label="Close cart drawer" data-click="toggleCart" data-arg="false" class="flex-1 cursor-default"></button>
         <div id="cartDrawerBody" class="w-full max-w-md bg-white dark:bg-stone-900 h-full shadow-2xl flex flex-col"></div>
     </div>
 
@@ -130,6 +130,6 @@
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-xs"></div>
 
     <script src="./data.js?v=5"></script>
-    <script src="./app.js?v=6"></script>
+    <script src="./app.js?v=7"></script>
 </body>
 </html>

@@ -6,7 +6,6 @@
 }
 
 html, body {
-    scroll-behavior: smooth;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     width: 100%;
     max-width: 100%;
@@ -60,15 +59,22 @@ html, body {
     }
 }
 
-.animate-fade-up {
-    animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
+@media (prefers-reduced-motion: no-preference) {
+    html, body {
+        scroll-behavior: smooth;
+    }
 
-.card-zoom img {
-    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.card-zoom:hover img {
-    transform: scale(1.06);
+    .animate-fade-up {
+        animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .card-zoom img {
+        transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .card-zoom:hover img {
+        transform: scale(1.06);
+    }
 }
 
 /* Glassmorphism */
