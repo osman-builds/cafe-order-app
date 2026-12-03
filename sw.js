@@ -37,7 +37,7 @@ async function networkFirst(request) {
     try {
         const fresh = await fetch(request);
         if (fresh?.ok) {
-            cache.put(request, fresh.clone());
+            await cache.put(request, fresh.clone());
         }
         return fresh;
     } catch {
@@ -57,7 +57,7 @@ async function cacheFirst(request) {
     try {
         const fresh = await fetch(request);
         if (fresh?.ok) {
-            cache.put(request, fresh.clone());
+            await cache.put(request, fresh.clone());
         }
         return fresh;
     } catch {

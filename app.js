@@ -959,6 +959,13 @@
 
         const mobileNav = document.getElementById('mobileNavMenu');
         if (mobileNav) {
+            const canShowMobileInstall = !isStandaloneMode()
+                && !pwaState.installed
+                && Boolean(pwaState.deferredPrompt || pwaState.isIos);
+            const mobileInstallHtml = canShowMobileInstall
+                ? '<div class="pt-3 mt-3 border-t border-white/10"><button type="button" data-click="promptInstallApp" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-amber-600/20 border border-amber-500/40 text-amber-300 hover:bg-amber-600/30 transition">Install Ember &amp; Brew App</button></div>'
+                : '';
+
             mobileNav.innerHTML = `
                 <div class="grid grid-cols-2 gap-2 mb-3">
                     ${navItems.map(item => {
@@ -993,12 +1000,7 @@
                         </div>
                     `}
                 </div>
-                ${!isStandaloneMode() && !pwaState.installed && (pwaState.deferredPrompt || pwaState.isIos) ? `
-                <div class="pt-3 mt-3 border-t border-white/10">
-                    <button type="button" data-click="promptInstallApp" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-amber-600/20 border border-amber-500/40 text-amber-300 hover:bg-amber-600/30 transition">
-                        Install Ember &amp; Brew App
-                    </button>
-                </div>` : ''}`;
+                ${mobileInstallHtml}`;
         }
     }
 
