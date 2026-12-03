@@ -1,15 +1,30 @@
-// Ember & Brew — Fullstack Interactive Portfolio App Engine (LocalStorage + Chart.js)
+// Ember & Brew — Fullstack Interactive RBAC Portfolio Engine (LocalStorage + Chart.js)
 (function () {
     const STORAGE_KEY = 'ember_brew_studio_usd_v2';
+    const SESSION_KEY = 'ember_brew_session_v1';
     const FALLBACK_IMG = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80';
 
-    // Global delegated fallback for broken images (avoids inline onerror handlers on non-interactive <img> tags)
     globalThis.addEventListener('error', function (event) {
         const target = event.target;
         if (target && target.tagName === 'IMG' && target.src !== FALLBACK_IMG) {
             target.src = FALLBACK_IMG;
         }
     }, true);
+
+    const ROLE_VIEWS = {
+        guest: ['storefront', 'my-orders'],
+        customer: ['storefront', 'my-orders'],
+        cashier: ['pos', 'kitchen', 'storefront'],
+        admin: ['admin', 'pos', 'kitchen', 'storefront']
+    };
+
+    function canAccessView(role, view) {
+        return (ROLE_VIEWS[role] || ROLE_VIEWS.guest).includes(view);
+    }
+
+    function isStaff(role) {
+        return role === 'cashier' || role === 'admin';
+    }
 
     function cloneSeed() {
         return structuredClone(globalThis.EMBER_BREW_SEED);
@@ -29,10 +44,40 @@
         }
     }
 
+    function loadSession() {
+        try {
+            const raw = localStorage.getItem(SESSION_KEY);
+            if (!raw) return { role: 'guest', name: '', email: '', phone: '', customerId: null };
+            const parsed = JSON.parse(raw);
+            if (!ROLE_VIEWS[parsed.role]) {
+                return { role: 'guest', name: '', email: '', phone: '', customerId: null };
+            }
+            return parsed;
+        } catch {
+            return { role: 'guest', name: '', email: '', phone: '', customerId: null };
+        }
+    }
+
+    function getDefaultViewForRole(role) {
+        if (role === 'admin') return 'admin';
+        if (role === 'cashier') return 'pos';
+        return 'storefront';
+    }
+
+    function getRoleBadgeClass(role) {
+        if (role === 'admin') return 'bg-amber-400 text-stone-950';
+        if (role === 'cashier') return 'bg-sky-400 text-stone-950';
+        return 'bg-emerald-400 text-stone-950';
+    }
+
+    const initialSession = loadSession();
+
     const state = {
         db: loadState(),
-        view: 'storefront',
+        session: initialSession,
+        view: getDefaultViewForRole(initialSession.role),
         adminTab: 'products',
+        authModalTab: 'customer',
         dark: localStorage.getItem('ember_brew_dark') === '1',
         storeFilter: {
             category: 'all',
@@ -49,11 +94,11 @@
             appliedPromo: null,
             type: 'Dine-In',
             payment: 'Apple Pay',
-            customerMode: 'existing',
+            customerMode: 'new',
             customerId: 1,
-            guestName: '',
-            guestEmail: '',
-            guestPhone: ''
+            guestName: initialSession.name || '',
+            guestEmail: initialSession.email || '',
+            guestPhone: initialSession.phone || ''
         },
         posTicket: {
             items: [],
@@ -82,6 +127,10 @@
 
     function saveDb() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.db));
+    }
+
+    function saveSession() {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
     }
 
     function fmtUSD(val) {
@@ -159,8 +208,10 @@
     function applyTheme() {
         document.documentElement.classList.toggle('dark', state.dark);
         localStorage.setItem('ember_brew_dark', state.dark ? '1' : '0');
-        const icon = document.getElementById('themeIconLabel');
-        if (icon) icon.textContent = state.dark ? '☀ Light' : '☾ Dark';
+        const sym = document.getElementById('themeIconSymbol');
+        const txt = document.getElementById('themeIconText');
+        if (sym) sym.textContent = state.dark ? '☀' : '☾';
+        if (txt) txt.textContent = state.dark ? 'Light' : 'Dark';
     }
 
     function nextOrderNo() {
@@ -182,6 +233,34 @@
         return Math.min(subtotal, Number(raw.toFixed(2)));
     }
 
+    function registerOrFindCustomer(name, email, phone) {
+        const cleanName = name.trim();
+        const cleanEmail = (email || '').trim() || `${cleanName.toLowerCase().replaceAll(/[^a-z0-9]+/g, '.')}@guest.emberandbrew.com`;
+        const cleanPhone = (phone || '').trim() || '+1 (555) 000-0199';
+
+        const existing = state.db.customers.find(c =>
+            c.email.toLowerCase() === cleanEmail.toLowerCase() ||
+            c.name.toLowerCase() === cleanName.toLowerCase()
+        );
+        if (existing) return existing;
+
+        const created = {
+            id: nextId(state.db.customers),
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone
+        };
+        state.db.customers.unshift(created);
+        return created;
+    }
+
+    function getMyOrders() {
+        if (state.session.customerId) {
+            return state.db.orders.filter(o => Number(o.customer_id) === Number(state.session.customerId));
+        }
+        return state.db.orders.slice(0, 3);
+    }
+
     globalThis.EB = {
         toggleMobileMenu(forceOpen) {
             const menu = document.getElementById('mobileNavMenu');
@@ -195,13 +274,105 @@
             if (openIcon) openIcon.classList.toggle('hidden', shouldOpen);
             if (closeIcon) closeIcon.classList.toggle('hidden', !shouldOpen);
         },
-        setView(view) {
-            state.view = view;
+
+        // ---------------- RBAC AUTH & SESSION ----------------
+        openAuthModal(tab = 'customer') {
             this.toggleMobileMenu(false);
+            state.authModalTab = tab;
+            renderAuthModal();
+            document.getElementById('authModal').classList.remove('hidden');
+        },
+        closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        },
+        setAuthModalTab(tab) {
+            state.authModalTab = tab;
+            renderAuthModal();
+        },
+        submitCustomerProfile(e) {
+            e.preventDefault();
+            const f = e.target;
+            const name = f.name.value.trim();
+            const email = f.email.value.trim();
+            const phone = f.phone.value.trim();
+            if (!name) return toast('Please enter your name to continue.', 'error');
+
+            const cust = registerOrFindCustomer(name, email, phone);
+            saveDb();
+
+            state.session = {
+                role: 'customer',
+                name: cust.name,
+                email: cust.email,
+                phone: cust.phone,
+                customerId: cust.id
+            };
+            state.cartMeta.guestName = cust.name;
+            state.cartMeta.guestEmail = cust.email;
+            state.cartMeta.guestPhone = cust.phone;
+            state.cartMeta.customerId = cust.id;
+            saveSession();
+
+            state.view = 'storefront';
+            this.closeAuthModal();
+            renderAll();
+            toast(`Welcome, ${cust.name}! Your orders will now appear under your name.`);
+        },
+        signInRole(role, customName = '') {
+            if (role === 'cashier') {
+                state.session = {
+                    role: 'cashier',
+                    name: customName.trim() || 'Counter Cashier',
+                    email: 'cashier@emberandbrew.com',
+                    phone: '',
+                    customerId: null
+                };
+                state.view = 'pos';
+                toast(`Signed in as ${state.session.name} (Cashier Role — POS & Kitchen).`, 'info');
+            } else if (role === 'admin') {
+                state.session = {
+                    role: 'admin',
+                    name: customName.trim() || 'Shop Admin',
+                    email: 'admin@emberandbrew.com',
+                    phone: '',
+                    customerId: null
+                };
+                state.view = 'admin';
+                toast(`Signed in as ${state.session.name} (Admin Role — Full Access).`, 'info');
+            }
+            saveSession();
+            this.closeAuthModal();
+            renderAll();
+        },
+        submitStaffLogin(e) {
+            e.preventDefault();
+            const f = e.target;
+            const name = f.staff_name.value.trim();
+            const role = f.staff_role.value;
+            this.signInRole(role, name);
+        },
+        signOut() {
+            this.toggleMobileMenu(false);
+            state.session = { role: 'guest', name: '', email: '', phone: '', customerId: null };
+            saveSession();
+            state.view = 'storefront';
+            renderAll();
+            toast('Signed out — returned to public Storefront.', 'info');
+        },
+
+        setView(view) {
+            this.toggleMobileMenu(false);
+            if (!canAccessView(state.session.role, view)) {
+                toast('403 Forbidden: Sign in with Staff or Admin role to access that area.', 'error');
+                this.openAuthModal('staff');
+                return;
+            }
+            state.view = view;
             renderAll();
             globalThis.scrollTo({ top: 0, behavior: 'smooth' });
         },
         setAdminTab(tab) {
+            if (state.session.role !== 'admin') return;
             state.adminTab = tab;
             renderMain();
         },
@@ -213,6 +384,7 @@
             }
         },
         resetDemo() {
+            if (state.session.role !== 'admin') return toast('Admin role required.', 'error');
             if (!confirm('Reset Ember & Brew demo data back to the original seeded state?')) return;
             localStorage.removeItem(STORAGE_KEY);
             state.db = cloneSeed();
@@ -223,6 +395,7 @@
             toast('Demo database restored to initial state.', 'info');
         },
 
+        // ---------------- STOREFRONT & CUSTOMIZER ----------------
         setStoreCategory(cat) {
             state.storeFilter.category = cat;
             renderMain();
@@ -297,6 +470,7 @@
             toast(`${c.product.name} customized & added!`);
         },
 
+        // ---------------- CART & CHECKOUT ----------------
         toggleCart(open) {
             const drawer = document.getElementById('cartDrawer');
             if (!drawer) return;
@@ -309,7 +483,7 @@
             if (!item) return;
             item.quantity += delta;
             if (item.quantity <= 0) state.cart.splice(idx, 1);
-            renderHeaderCounts();
+            renderHeader();
             renderCartDrawer();
         },
         applyPromo() {
@@ -340,18 +514,28 @@
 
             let customerId = Number(state.cartMeta.customerId);
             if (state.cartMeta.customerMode === 'new') {
-                const name = (document.getElementById('guestNameInput')?.value || '').trim();
-                const email = (document.getElementById('guestEmailInput')?.value || '').trim();
-                const phone = (document.getElementById('guestPhoneInput')?.value || '').trim();
-                if (!name || !email || !phone) {
-                    return toast('Please enter your name, email, and phone number.', 'error');
+                const name = (document.getElementById('guestNameInput')?.value || state.session.name || '').trim();
+                const email = (document.getElementById('guestEmailInput')?.value || state.session.email || '').trim();
+                const phone = (document.getElementById('guestPhoneInput')?.value || state.session.phone || '').trim();
+                if (!name) {
+                    return toast('Please enter your name so we can call it when your order is ready!', 'error');
                 }
-                const existing = state.db.customers.find(c => c.email.toLowerCase() === email.toLowerCase());
-                if (existing) {
-                    customerId = existing.id;
-                } else {
-                    customerId = nextId(state.db.customers);
-                    state.db.customers.push({ id: customerId, name, email, phone });
+                const cust = registerOrFindCustomer(name, email, phone);
+                customerId = cust.id;
+                state.cartMeta.guestName = cust.name;
+                state.cartMeta.guestEmail = cust.email;
+                state.cartMeta.guestPhone = cust.phone;
+
+                // Automatically remember guest as customer if not logged in as staff
+                if (!isStaff(state.session.role)) {
+                    state.session = {
+                        role: 'customer',
+                        name: cust.name,
+                        email: cust.email,
+                        phone: cust.phone,
+                        customerId: cust.id
+                    };
+                    saveSession();
                 }
             }
 
@@ -389,9 +573,10 @@
             this.toggleCart(false);
             renderAll();
             this.openReceipt(newOrder.id);
-            toast(`Order ${newOrder.order_no} sent to Cashier & Kitchen queue!`);
+            toast(`Order ${newOrder.order_no} placed! Sent to Cashier queue.`);
         },
 
+        // ---------------- POS TERMINAL (Cashier / Admin only) ----------------
         setPosCategory(cat) {
             state.posFilter.category = cat;
             renderMain();
@@ -401,6 +586,7 @@
             renderPosGridOnly();
         },
         posAddItem(productId) {
+            if (!isStaff(state.session.role)) return toast('Staff login required.', 'error');
             const p = getProduct(productId);
             if (!p) return;
             if (p.stock <= 0) return toast(`${p.name} is out of stock!`, 'error');
@@ -434,6 +620,7 @@
             renderPosTicketOnly();
         },
         posChargeOrder() {
+            if (!isStaff(state.session.role)) return toast('Staff login required.', 'error');
             if (!state.posTicket.items.length) return toast('Add at least one item to the POS ticket.', 'error');
             const subtotal = state.posTicket.items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
             const discount = state.posTicket.staffDiscount ? Number((subtotal * 0.1).toFixed(2)) : 0;
@@ -464,7 +651,11 @@
             toast(`POS Ticket ${order.order_no} charged & sent to kitchen!`);
         },
 
+        // ---------------- KITCHEN & RECEIPT ----------------
         advanceOrderStatus(orderId) {
+            if (!isStaff(state.session.role)) {
+                return toast('Only signed-in Cashier or Admin staff can update kitchen order status.', 'error');
+            }
             const order = state.db.orders.find(o => Number(o.id) === Number(orderId));
             if (!order) return;
             const flow = ['Pending', 'Preparing', 'Ready', 'Completed'];
@@ -480,6 +671,7 @@
             }
         },
         setOrderStatus(orderId, status) {
+            if (!isStaff(state.session.role)) return toast('Staff login required.', 'error');
             const order = state.db.orders.find(o => Number(o.id) === Number(orderId));
             if (!order) return;
             order.status = status;
@@ -488,8 +680,9 @@
             toast(`${order.order_no} status updated to ${status}.`);
         },
         openLatestOrderTracker() {
-            if (!state.db.orders.length) return toast('No orders yet!', 'info');
-            this.openReceipt(state.db.orders[0].id);
+            const mine = getMyOrders();
+            if (!mine.length) return toast('Place an order first to track it live!', 'info');
+            this.openReceipt(mine[0].id);
         },
         openReceipt(orderId) {
             const order = state.db.orders.find(o => Number(o.id) === Number(orderId));
@@ -503,7 +696,9 @@
             document.getElementById('receiptModal').classList.add('hidden');
         },
 
+        // ---------------- ADMIN CRUD (Admin Role Enforced) ----------------
         adjustStock(productId, delta) {
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             const p = getProduct(productId);
             if (!p) return;
             p.stock = Math.max(0, Number(p.stock) + delta);
@@ -511,6 +706,7 @@
             renderMain();
         },
         openProductModal(productId = null) {
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             state.editingProduct = productId ? structuredClone(getProduct(productId)) : {
                 id: null,
                 name: '',
@@ -526,6 +722,7 @@
         },
         saveProductForm(e) {
             e.preventDefault();
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             const f = e.target;
             const name = f.name.value.trim();
             const price = Number.parseFloat(f.price.value);
@@ -565,6 +762,7 @@
             renderAll();
         },
         deleteProduct(id) {
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             const p = getProduct(id);
             if (!p || !confirm(`Delete product "${p.name}"?`)) return;
             state.db.products = state.db.products.filter(x => x.id !== id);
@@ -572,8 +770,8 @@
             renderAll();
             toast(`Deleted "${p.name}".`, 'info');
         },
-
         openCategoryModal(catId = null) {
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             state.editingCategory = catId
                 ? structuredClone(getCategory(catId))
                 : { id: null, name: '', description: '' };
@@ -581,6 +779,7 @@
         },
         saveCategoryForm(e) {
             e.preventDefault();
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             const f = e.target;
             const name = f.name.value.trim();
             const description = f.description.value.trim();
@@ -599,6 +798,7 @@
             renderAll();
         },
         deleteCategory(id) {
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             const c = getCategory(id);
             if (!confirm(`Delete category "${c.name}" and its products?`)) return;
             state.db.categories = state.db.categories.filter(x => x.id !== id);
@@ -607,8 +807,8 @@
             renderAll();
             toast(`Category "${c.name}" deleted.`, 'info');
         },
-
         openCustomerModal(custId = null) {
+            if (!isStaff(state.session.role)) return toast('Staff login required.', 'error');
             state.editingCustomer = custId
                 ? structuredClone(getCustomer(custId))
                 : { id: null, name: '', email: '', phone: '' };
@@ -616,6 +816,7 @@
         },
         saveCustomerForm(e) {
             e.preventDefault();
+            if (!isStaff(state.session.role)) return toast('Staff login required.', 'error');
             const f = e.target;
             const name = f.name.value.trim();
             const email = f.email.value.trim();
@@ -628,7 +829,7 @@
                 toast(`Customer "${name}" updated.`);
             } else {
                 const newId = nextId(state.db.customers);
-                state.db.customers.push({ id: newId, name, email, phone });
+                state.db.customers.unshift({ id: newId, name, email, phone });
                 state.posTicket.customerId = newId;
                 toast(`Customer "${name}" registered.`);
             }
@@ -637,6 +838,7 @@
             renderAll();
         },
         deleteCustomer(id) {
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             const c = getCustomer(id);
             if (!confirm(`Delete customer "${c.name}" and their orders?`)) return;
             state.db.customers = state.db.customers.filter(x => x.id !== id);
@@ -646,6 +848,7 @@
             toast(`Customer "${c.name}" removed.`, 'info');
         },
         deleteOrder(id) {
+            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
             const o = state.db.orders.find(x => x.id === id);
             if (!o || !confirm(`Delete order ${o.order_no}?`)) return;
             state.db.orders = state.db.orders.filter(x => x.id !== id);
@@ -674,43 +877,219 @@
                 quantity: qty
             });
         }
-        renderHeaderCounts();
+        renderHeader();
     }
 
-    function renderHeaderCounts() {
+    // ---------------- RBAC-AWARE HEADER RENDERER ----------------
+    function getNavItemsForRole() {
+        const role = state.session.role;
+        const activeKitchenCount = state.db.orders.filter(o => ['Pending', 'Preparing', 'Ready'].includes(o.status)).length;
+        const myOrdersCount = getMyOrders().length;
+
+        if (role === 'admin') {
+            return [
+                { id: 'admin', label: 'Admin Studio' },
+                { id: 'pos', label: 'Cashier POS' },
+                { id: 'kitchen', label: 'Kitchen Board', badge: activeKitchenCount },
+                { id: 'storefront', label: 'Storefront' }
+            ];
+        }
+        if (role === 'cashier') {
+            return [
+                { id: 'pos', label: 'Cashier POS' },
+                { id: 'kitchen', label: 'Kitchen Board', badge: activeKitchenCount },
+                { id: 'storefront', label: 'Storefront' }
+            ];
+        }
+        return [
+            { id: 'storefront', label: 'Menu Storefront' },
+            { id: 'my-orders', label: 'My Orders', badge: myOrdersCount }
+        ];
+    }
+
+    function renderHeader() {
         const cartCount = state.cart.reduce((s, i) => s + i.quantity, 0);
-        const badge = document.getElementById('navCartCount');
-        if (badge) {
-            badge.textContent = cartCount;
-            badge.classList.toggle('hidden', cartCount === 0);
+        const cartBadge = document.getElementById('navCartCount');
+        if (cartBadge) {
+            cartBadge.textContent = cartCount;
+            cartBadge.classList.toggle('hidden', cartCount === 0);
         }
 
-        const activeKitchenCount = state.db.orders.filter(o => ['Pending', 'Preparing', 'Ready'].includes(o.status)).length;
-        ['navKitchenCount', 'mobKitchenCount'].forEach(id => {
-            const kBadge = document.getElementById(id);
-            if (kBadge) {
-                kBadge.textContent = activeKitchenCount;
-                kBadge.classList.toggle('hidden', activeKitchenCount === 0);
-            }
-        });
+        const role = state.session.role;
+        const navItems = getNavItemsForRole();
 
-        ['storefront', 'pos', 'kitchen', 'admin'].forEach(v => {
-            const btn = document.getElementById('navTab-' + v);
-            if (btn) {
-                btn.className = state.view === v
-                    ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-600 text-white shadow transition'
-                    : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-300 hover:text-white hover:bg-white/10 transition';
+        const desktopNav = document.getElementById('desktopNavTabs');
+        if (desktopNav) {
+            desktopNav.innerHTML = navItems.map(item => {
+                const active = state.view === item.id;
+                const cls = active
+                    ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-600 text-white shadow transition inline-flex items-center gap-1.5'
+                    : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-300 hover:text-white hover:bg-white/10 transition inline-flex items-center gap-1.5';
+                const badgeHtml = item.badge > 0
+                    ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none bg-emerald-500 text-stone-950 font-bold">${item.badge}</span>`
+                    : '';
+                return `<button type="button" onclick="EB.setView('${item.id}')" class="${cls}"><span>${esc(item.label)}</span>${badgeHtml}</button>`;
+            }).join('');
+        }
+
+        const roleBadgeCls = getRoleBadgeClass(role);
+
+        const desktopAuth = document.getElementById('desktopAuthControls');
+        if (desktopAuth) {
+            if (role === 'guest') {
+                desktopAuth.innerHTML = `
+                    <button type="button" onclick="EB.openAuthModal('customer')"
+                            class="h-9 px-3.5 rounded-full text-xs font-semibold border border-white/20 hover:bg-white/10 transition whitespace-nowrap">
+                        Sign In
+                    </button>`;
+            } else {
+                desktopAuth.innerHTML = `
+                    <button type="button" onclick="EB.openAuthModal('${isStaff(role) ? 'staff' : 'customer'}')"
+                            class="h-9 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap">
+                        <span class="max-w-[110px] truncate">${esc(state.session.name)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${roleBadgeCls}">${esc(role)}</span>
+                    </button>
+                    <button type="button" onclick="EB.signOut()"
+                            class="h-9 px-3 rounded-full text-xs font-semibold border border-white/15 text-stone-300 hover:text-white hover:bg-white/10 transition whitespace-nowrap">
+                        Sign Out
+                    </button>`;
             }
-            const mobBtn = document.getElementById('mobTab-' + v);
-            if (mobBtn) {
-                const extraFlex = v === 'kitchen' ? ' flex items-center justify-between' : '';
-                mobBtn.className = state.view === v
-                    ? `w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-left bg-amber-600 text-white shadow transition${extraFlex}`
-                    : `w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left bg-white/5 text-stone-200 hover:bg-white/10 border border-white/10 transition${extraFlex}`;
-            }
-        });
+        }
+
+        const mobileNav = document.getElementById('mobileNavMenu');
+        if (mobileNav) {
+            mobileNav.innerHTML = `
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    ${navItems.map(item => {
+                        const active = state.view === item.id;
+                        const cls = active
+                            ? 'bg-amber-600 text-white shadow'
+                            : 'bg-white/5 text-stone-200 border border-white/10 hover:bg-white/10';
+                        const badgeHtml = item.badge > 0
+                            ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none bg-emerald-500 text-stone-950 font-bold">${item.badge}</span>`
+                            : '';
+                        return `<button type="button" onclick="EB.setView('${item.id}')" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition ${cls}">
+                            <span>${esc(item.label)}</span>${badgeHtml}
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                    ${role === 'guest' ? `
+                        <button type="button" onclick="EB.openAuthModal('customer')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white text-center transition">
+                            Your Name / Sign In
+                        </button>
+                        <button type="button" onclick="EB.openAuthModal('staff')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-center transition">
+                            Staff / Admin Portal
+                        </button>
+                    ` : `
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-xs font-semibold truncate">${esc(state.session.name)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${roleBadgeCls}">${esc(role)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="EB.openAuthModal('staff')" class="py-1.5 px-3 rounded-xl text-xs font-semibold bg-white/10 text-amber-300">Switch</button>
+                            <button type="button" onclick="EB.signOut()" class="py-1.5 px-3 rounded-xl text-xs font-semibold border border-white/20 text-stone-200">Sign Out</button>
+                        </div>
+                    `}
+                </div>`;
+        }
     }
 
+    // ---------------- RBAC SIGN IN & VISITOR NAME MODAL ----------------
+    function renderAuthModal() {
+        const isCustTab = state.authModalTab === 'customer';
+        document.getElementById('authModalBody').innerHTML = `
+            <div class="p-6 space-y-5">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Ember &amp; Brew Access</span>
+                        <h3 class="font-serif-display text-2xl font-bold">Role &amp; Profile Portal</h3>
+                    </div>
+                    <button type="button" aria-label="Close portal" onclick="EB.closeAuthModal()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-stone-100 dark:bg-stone-800">
+                    <button type="button" onclick="EB.setAuthModalTab('customer')"
+                        class="py-2 rounded-xl text-xs font-bold transition ${isCustTab ? 'bg-amber-600 text-white shadow' : 'text-stone-600 dark:text-stone-300'}">
+                        Customer Ordering
+                    </button>
+                    <button type="button" onclick="EB.setAuthModalTab('staff')"
+                        class="py-2 rounded-xl text-xs font-bold transition ${isCustTab ? 'text-stone-600 dark:text-stone-300' : 'bg-stone-900 dark:bg-amber-600 text-white shadow'}">
+                        Staff &amp; Admin (RBAC)
+                    </button>
+                </div>
+
+                ${isCustTab ? `
+                <form onsubmit="EB.submitCustomerProfile(event)" class="space-y-3 text-xs sm:text-sm">
+                    <p class="text-xs text-stone-500 dark:text-stone-400">
+                        Enter your own name to personalize orders, digital receipts, and live kitchen tracking.
+                    </p>
+                    <div>
+                        <label for="authCustName" class="block text-xs font-semibold mb-1">Your Name <span class="text-red-500">*</span></label>
+                        <input id="authCustName" name="name" type="text" required
+                               value="${esc(state.session.role === 'customer' ? state.session.name : '')}"
+                               placeholder="e.g. Alex Rivera"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="authCustEmail" class="block text-xs font-semibold mb-1">Email (optional)</label>
+                            <input id="authCustEmail" name="email" type="email"
+                                   value="${esc(state.session.role === 'customer' ? state.session.email : '')}"
+                                   placeholder="alex@example.com"
+                                   class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        </div>
+                        <div>
+                            <label for="authCustPhone" class="block text-xs font-semibold mb-1">Phone (optional)</label>
+                            <input id="authCustPhone" name="phone" type="text"
+                                   value="${esc(state.session.role === 'customer' ? state.session.phone : '')}"
+                                   placeholder="+1 (555) 123-4567"
+                                   class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow transition">
+                        Continue as Customer
+                    </button>
+                </form>
+                ` : `
+                <div class="space-y-4">
+                    <p class="text-xs text-stone-500 dark:text-stone-400">
+                        Test Role-Based Access Control (RBAC): <strong>Cashier</strong> operates POS &amp; Kitchen only, while <strong>Admin</strong> unlocks Executive Analytics &amp; full Catalog CRUD.
+                    </p>
+                    <form onsubmit="EB.submitStaffLogin(event)" class="space-y-3 text-xs sm:text-sm">
+                        <div>
+                            <label for="staffNameInput" class="block text-xs font-semibold mb-1">Staff Display Name (optional)</label>
+                            <input id="staffNameInput" name="staff_name" type="text"
+                                   placeholder="Leave blank or enter your own name"
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        </div>
+                        <div>
+                            <label for="staffRoleSelect" class="block text-xs font-semibold mb-1">Select Workspace Role</label>
+                            <select id="staffRoleSelect" name="staff_role" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                <option value="cashier">Cashier — POS Register &amp; Kitchen Board (Admin Blocked)</option>
+                                <option value="admin">Admin — Full Studio Analytics, Menu CRUD &amp; All Modules</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-2xl bg-stone-900 dark:bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow transition">
+                            Enter Selected Staff Workspace &rarr;
+                        </button>
+                    </form>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-200 dark:border-stone-800">
+                        <button type="button" onclick="EB.signInRole('cashier')" class="p-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 text-left hover:bg-sky-500/20 transition">
+                            <div class="text-xs font-bold text-sky-600 dark:text-sky-400">Quick Cashier</div>
+                            <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">POS &amp; Kitchen only</div>
+                        </button>
+                        <button type="button" onclick="EB.signInRole('admin')" class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-left hover:bg-amber-500/20 transition">
+                            <div class="text-xs font-bold text-amber-600 dark:text-amber-400">Quick Admin</div>
+                            <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Full Studio access</div>
+                        </button>
+                    </div>
+                </div>
+                `}
+            </div>`;
+    }
+
+    // ---------------- STOREFRONT VIEW ----------------
     function getFilteredStoreProducts() {
         let list = [...state.db.products];
         if (state.storeFilter.category !== 'all') {
@@ -752,7 +1131,7 @@
             return `
             <div class="group card-zoom rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-sm hover:shadow-xl transition duration-300 flex flex-col overflow-hidden">
                 <button type="button" onclick="EB.openCustomizer(${p.id})" class="relative h-52 w-full overflow-hidden bg-stone-200 dark:bg-stone-800 text-left">
-                    <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover">
+                    <img src="${esc(safeImageUrl(p.image_url))}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover">
                     <span class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60"></span>
                     ${p.badge ? `<span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-stone-950/80 text-amber-200 backdrop-blur-md">${esc(p.badge)}</span>` : ''}
                     <span class="absolute bottom-3 left-3 text-xs font-medium text-white/90 bg-black/45 px-2.5 py-1 rounded-full backdrop-blur-sm">${esc(cat.name)}</span>
@@ -766,13 +1145,13 @@
                         <span class="font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">${fmtUSD(p.price)}</span>
                     </div>
                     <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 line-clamp-2 flex-1 mb-4">${esc(p.description)}</p>
-                    <div class="flex items-center gap-2 pt-3 border-t border-stone-100 dark:border-stone-800">
+                    <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100 dark:border-stone-800">
                         <button type="button" onclick="EB.openCustomizer(${p.id})" ${soldOut ? 'disabled' : ''}
-                                class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-amber-600 hover:text-amber-600 transition disabled:opacity-40">
+                                class="py-2.5 px-3 rounded-xl text-xs font-semibold border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-amber-600 hover:text-amber-600 transition whitespace-nowrap disabled:opacity-40">
                             Customize
                         </button>
                         <button type="button" onclick="EB.quickAdd(${p.id})" ${soldOut ? 'disabled' : ''}
-                                class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-amber-600 text-white hover:bg-amber-600 dark:hover:bg-amber-500 transition disabled:opacity-40">
+                                class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-amber-600 text-white hover:bg-amber-600 dark:hover:bg-amber-500 transition whitespace-nowrap disabled:opacity-40">
                             ${soldOut ? 'Sold Out' : '+ Add to Cart'}
                         </button>
                     </div>
@@ -801,6 +1180,10 @@
             return `<button type="button" onclick="EB.setStoreCategory('${c.id}')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition ${activeCls}">${esc(c.name)}</button>`;
         }).join('');
 
+        const greeting = state.session.name
+            ? `Welcome back, ${esc(state.session.name)} · Order Ahead &amp; Table Service`
+            : 'Specialty Café Open · Order Ahead &amp; Table Service';
+
         return `
         <section class="relative rounded-[2rem] overflow-hidden mb-10 shadow-2xl border border-stone-800/30">
             <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1800&q=85"
@@ -808,51 +1191,52 @@
                  class="absolute inset-0 w-full h-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-r from-stone-950/95 via-stone-950/80 to-stone-950/40"></div>
 
-            <div class="relative z-10 px-6 py-12 sm:px-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="relative z-10 px-5 py-10 sm:px-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="lg:col-span-7 min-w-0 eb-grid-child text-white">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wide uppercase mb-5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Specialty Café Open · Order Ahead &amp; Table Service
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span>${greeting}</span>
                     </div>
                     <h1 class="font-serif-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.1] mb-5">
                         Small-Batch Roasting.<br><span class="text-amber-400 italic">Artisanal Hospitality.</span>
                     </h1>
-                    <p class="text-stone-300 text-base sm:text-lg max-w-xl mb-8 leading-relaxed">
-                        Choose from our complete specialty espresso, ceremonial matcha, and freshly laminated bakery menu — add to your cart and send your order straight to our Cashier &amp; Kitchen bar.
+                    <p class="text-stone-300 text-sm sm:text-lg max-w-xl mb-7 leading-relaxed">
+                        Choose from our complete specialty espresso, ceremonial matcha, and freshly laminated bakery menu — add your name at checkout and track your order live.
                     </p>
-                    <div class="flex flex-wrap gap-3">
-                        <a href="#menuExplorer" class="px-6 py-3.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm shadow-lg shadow-amber-900/30 transition">
+                    <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-3">
+                        <a href="#menuExplorer" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm shadow-lg shadow-amber-900/30 transition">
                             Order From Menu &darr;
                         </a>
-                        <button type="button" onclick="EB.openLatestOrderTracker()" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-md border border-white/20 transition">
+                        <button type="button" onclick="EB.openLatestOrderTracker()" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-md border border-white/20 transition">
                             Track Active Order
                         </button>
-                        <button type="button" onclick="EB.setView('pos')" class="px-6 py-3.5 rounded-full bg-stone-900/70 hover:bg-stone-900 text-amber-300 font-semibold text-sm border border-amber-500/30 transition">
-                            Try Staff POS Mode &rarr;
-                        </button>
+                        ${state.session.role === 'guest' ? `
+                        <button type="button" onclick="EB.openAuthModal('customer')" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-stone-900/70 hover:bg-stone-900 text-amber-300 font-semibold text-sm border border-amber-500/30 transition">
+                            Personalize With Your Name
+                        </button>` : ''}
                     </div>
                 </div>
 
                 <div class="lg:col-span-5 min-w-0 eb-grid-child">
-                    <div class="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-6 text-white shadow-2xl">
-                        <div class="flex items-center justify-between mb-4">
+                    <div class="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-5 sm:p-6 text-white shadow-2xl">
+                        <div class="flex items-center justify-between gap-2 mb-4">
                             <span class="text-xs uppercase tracking-wider text-amber-300 font-bold">House Perks &amp; Promo Codes</span>
-                            <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Live Demo</span>
+                            <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold whitespace-nowrap shrink-0">Active Now</span>
                         </div>
                         <div class="space-y-3 text-sm">
-                            <div class="p-3 rounded-2xl bg-black/30 flex items-center justify-between">
-                                <div>
+                            <div class="p-3 rounded-2xl bg-black/30 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
                                     <div class="font-bold text-amber-200">EMBER10</div>
                                     <div class="text-xs text-stone-300">10% off your entire cart at checkout</div>
                                 </div>
-                                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white/10">10% OFF</span>
+                                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap shrink-0">10% OFF</span>
                             </div>
-                            <div class="p-3 rounded-2xl bg-black/30 flex items-center justify-between">
-                                <div>
+                            <div class="p-3 rounded-2xl bg-black/30 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
                                     <div class="font-bold text-amber-200">BREW15</div>
                                     <div class="text-xs text-stone-300">15% Specialty Roaster Club reward</div>
                                 </div>
-                                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white/10">15% OFF</span>
+                                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap shrink-0">15% OFF</span>
                             </div>
                         </div>
                         <div class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-white/15 text-center">
@@ -874,7 +1258,7 @@
             </div>
         </section>
 
-        <section class="grid md:grid-cols-3 gap-4 mb-10">
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-start gap-4">
                 <div class="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center font-bold text-lg shrink-0">01</div>
                 <div>
@@ -892,8 +1276,8 @@
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-start gap-4">
                 <div class="w-11 h-11 rounded-2xl bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 flex items-center justify-center font-bold text-lg shrink-0">03</div>
                 <div>
-                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Cashier &rarr; Kitchen Pipeline</h3>
-                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Every online or POS order flows from Cashier Queue to Kitchen Prep &amp; Admin Analytics.</p>
+                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Role-Based Kitchen Flow</h3>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Orders route straight to Cashier &amp; Kitchen staff portals with real-time status tracking.</p>
                 </div>
             </div>
         </section>
@@ -904,7 +1288,7 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Handcrafted Daily</span>
                     <h2 class="font-serif-display text-3xl font-bold text-stone-900 dark:text-stone-100">Full Café Menu</h2>
                 </div>
-                <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+                <div class="grid grid-cols-1 sm:flex gap-2.5 w-full md:w-auto">
                     <input type="search"
                            aria-label="Search menu items"
                            placeholder="Search espresso, matcha, croissant..."
@@ -913,7 +1297,7 @@
                            class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 focus:outline-none focus:border-amber-500 w-full sm:w-64">
                     <select aria-label="Sort menu items"
                             onchange="EB.setStoreSort(this.value)"
-                            class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 focus:outline-none focus:border-amber-500">
+                            class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 focus:outline-none focus:border-amber-500 w-full sm:w-auto">
                         <option value="featured" ${state.storeFilter.sort === 'featured' ? 'selected' : ''}>Sort: Featured</option>
                         <option value="price-asc" ${state.storeFilter.sort === 'price-asc' ? 'selected' : ''}>Price: Low to High</option>
                         <option value="price-desc" ${state.storeFilter.sort === 'price-desc' ? 'selected' : ''}>Price: High to Low</option>
@@ -931,6 +1315,59 @@
         </section>`;
     }
 
+    // ---------------- CUSTOMER "MY ORDERS" VIEW ----------------
+    function renderMyOrdersView() {
+        const orders = getMyOrders();
+        const heading = state.session.name
+            ? `Orders for ${esc(state.session.name)}`
+            : 'Recent Café Orders';
+
+        return `
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Live Customer Tracking</span>
+                <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">${heading}</h2>
+                <p class="text-xs sm:text-sm text-stone-500 mt-1">Track your order as Cashier &amp; Kitchen staff prepare it.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:flex gap-2">
+                <button type="button" onclick="EB.setView('storefront')" class="px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white text-center">+ New Order</button>
+                <button type="button" onclick="EB.openAuthModal('staff')" class="px-4 py-2.5 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 text-center">Staff Portal</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${orders.length ? orders.map(o => {
+                const totals = calcOrderTotals(o);
+                const cust = getCustomer(o.customer_id);
+                return `
+                <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-amber-700 dark:text-amber-400">${esc(o.order_no)}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">${esc(o.status)}</span>
+                    </div>
+                    <div class="text-xs text-stone-500 mb-3">${esc(cust.name)} · ${esc(o.order_date)} · ${esc(o.type || 'Dine-In')}</div>
+                    <ul class="space-y-1.5 text-xs border-y border-stone-100 dark:border-stone-800 py-3 my-2 flex-1">
+                        ${(o.items || []).map(it => {
+                            const prod = getProduct(it.product_id) || { name: 'Item' };
+                            return `<li><strong>${it.quantity}×</strong> ${esc(prod.name)}</li>`;
+                        }).join('')}
+                    </ul>
+                    <div class="flex items-center justify-between pt-2">
+                        <span class="font-bold text-sm">${fmtUSD(totals.grand)}</span>
+                        <button type="button" onclick="EB.openReceipt(${o.id})" class="px-4 py-2 rounded-full text-xs font-semibold bg-stone-900 dark:bg-amber-600 text-white">
+                            Track &amp; Receipt
+                        </button>
+                    </div>
+                </div>`;
+            }).join('') : `
+                <div class="col-span-full py-16 text-center rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+                    <p class="font-semibold">No orders placed yet under your name.</p>
+                    <button type="button" onclick="EB.setView('storefront')" class="mt-4 px-5 py-2.5 rounded-full bg-amber-600 text-white text-xs font-semibold">Browse Menu</button>
+                </div>`}
+        </div>`;
+    }
+
+    // ---------------- POS VIEW (Cashier / Admin) ----------------
     function renderPosGridHTML() {
         let items = [...state.db.products];
         if (state.posFilter.category !== 'all') {
@@ -945,7 +1382,7 @@
             <button type="button" onclick="EB.posAddItem(${p.id})" ${p.stock <= 0 ? 'disabled' : ''}
                 class="text-left group rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-3 hover:border-amber-500 hover:shadow-md transition flex flex-col disabled:opacity-40">
                 <div class="relative h-28 w-full rounded-xl overflow-hidden mb-2.5 bg-stone-100 dark:bg-stone-800">
-                    <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    <img src="${esc(safeImageUrl(p.image_url))}" alt="${esc(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                     <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-black/70 text-white">${p.stock} stk</span>
                 </div>
                 <div class="font-semibold text-xs sm:text-sm text-stone-900 dark:text-stone-100 line-clamp-1">${esc(p.name)}</div>
@@ -980,10 +1417,10 @@
             <div class="space-y-2.5 my-3">
                 <div class="flex gap-2">
                     <select aria-label="Select customer" onchange="EB.posSetField('customerId', this.value)"
-                            class="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                            class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs sm:text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         ${state.db.customers.map(c => `<option value="${c.id}" ${Number(state.posTicket.customerId) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`).join('')}
                     </select>
-                    <button type="button" onclick="EB.openCustomerModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ Guest</button>
+                    <button type="button" onclick="EB.openCustomerModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500 shrink-0 whitespace-nowrap">+ Guest</button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -1069,14 +1506,14 @@
         }).join('');
 
         return `
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Counter Register</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Counter Register · ${esc(state.session.role.toUpperCase())}</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Cashier POS Terminal</h2>
             </div>
             <input type="search" aria-label="Quick filter POS items" placeholder="Quick filter item..." value="${esc(state.posFilter.search)}"
                    oninput="EB.setPosSearch(this.value)"
-                   class="px-4 py-2 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 w-full sm:w-64">
+                   class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 w-full sm:w-64">
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1092,6 +1529,7 @@
         </div>`;
     }
 
+    // ---------------- KITCHEN KANBAN VIEW (Cashier / Admin) ----------------
     function renderKitchenView() {
         const columns = [
             { status: 'Pending',   title: '1. Cashier Queue',     badgeClass: 'bg-amber-500/20 text-amber-600 dark:text-amber-400', btnLabel: 'Send to Kitchen →' },
@@ -1101,19 +1539,19 @@
         ];
 
         return `
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Real-Time Order Pipeline</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Cashier &amp; Kitchen Preparation Board</h2>
             </div>
-            <button type="button" onclick="EB.setView('pos')" class="px-4 py-2 rounded-full text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ New Counter Ticket</button>
+            <button type="button" onclick="EB.setView('pos')" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ New Counter Ticket</button>
         </div>
 
-        <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
             ${columns.map(col => {
                 const orders = state.db.orders.filter(o => o.status === col.status);
                 return `
-                <div class="rounded-3xl bg-stone-100/90 dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 p-4 flex flex-col min-h-[420px]">
+                <div class="rounded-3xl bg-stone-100/90 dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 p-4 flex flex-col min-h-[320px]">
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="font-bold text-sm uppercase tracking-wider">${col.title}</h3>
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${col.badgeClass}">${orders.length}</span>
@@ -1138,18 +1576,19 @@
                                         </li>`;
                                     }).join('')}
                                 </ul>
-                                <div class="flex items-center justify-between text-xs pt-1">
+                                <div class="flex items-center justify-between gap-2 text-xs pt-1">
                                     <button type="button" onclick="EB.openReceipt(${o.id})" class="text-stone-500 hover:text-amber-600 font-semibold underline">Receipt (${fmtUSD(totals.grand)})</button>
-                                    ${col.btnLabel ? `<button type="button" onclick="EB.advanceOrderStatus(${o.id})" class="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-600 transition">${col.btnLabel}</button>` : ''}
+                                    ${col.btnLabel ? `<button type="button" onclick="EB.advanceOrderStatus(${o.id})" class="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-600 transition whitespace-nowrap">${col.btnLabel}</button>` : ''}
                                 </div>
                             </div>`;
-                        }).join('') : `<div class="py-12 text-center text-xs text-stone-400">No tickets in ${col.status}</div>`}
+                        }).join('') : `<div class="py-10 text-center text-xs text-stone-400">No tickets in ${col.status}</div>`}
                     </div>
                 </div>`;
             }).join('')}
         </div>`;
     }
 
+    // ---------------- ADMIN STUDIO VIEW (Admin Only) ----------------
     function renderAdminTabContent() {
         if (state.adminTab === 'products') {
             return `
@@ -1177,7 +1616,7 @@
                                 <tr>
                                     <td class="py-3 pr-3">
                                         <div class="flex items-center gap-3">
-                                            <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0">
+                                            <img src="${esc(safeImageUrl(p.image_url))}" alt="${esc(p.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0">
                                             <div>
                                                 <div class="font-semibold">${esc(p.name)}</div>
                                                 ${p.badge ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">${esc(p.badge)}</span>` : ''}
@@ -1210,7 +1649,7 @@
                     <h3 class="font-bold text-lg">Categories (${state.db.categories.length})</h3>
                     <button type="button" onclick="EB.openCategoryModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Category</button>
                 </div>
-                <div class="grid sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     ${state.db.categories.map(c => {
                         const count = state.db.products.filter(p => p.category_id === c.id).length;
                         return `
@@ -1255,7 +1694,7 @@
                                     <td class="py-3 text-xs text-stone-500">${esc(c.email)}<br>${esc(c.phone)}</td>
                                     <td class="py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-bold">${custOrders.length}</span></td>
                                     <td class="py-3 text-right font-semibold">${fmtUSD(spend)}</td>
-                                    <td class="py-3 text-right space-x-1.5">
+                                    <td class="py-3 text-right space-x-1.5 whitespace-nowrap">
                                         <button type="button" onclick="EB.openCustomerModal(${c.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
                                         <button type="button" onclick="EB.deleteCustomer(${c.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
                                     </td>
@@ -1298,7 +1737,7 @@
                                     </select>
                                 </td>
                                 <td class="py-3 text-right font-bold">${fmtUSD(totals.grand)}</td>
-                                <td class="py-3 text-right space-x-1.5">
+                                <td class="py-3 text-right space-x-1.5 whitespace-nowrap">
                                     <button type="button" onclick="EB.openReceipt(${o.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Receipt</button>
                                     <button type="button" onclick="EB.deleteOrder(${o.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
                                 </td>
@@ -1316,36 +1755,36 @@
         const lowStock = state.db.products.filter(p => p.stock <= 15);
 
         return `
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Executive Overview &amp; Catalog CRUD</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Admin Clearance · Executive Analytics</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Admin Studio &amp; Analytics</h2>
             </div>
-            <button type="button" onclick="EB.resetDemo()" class="px-4 py-2 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">
+            <button type="button" onclick="EB.resetDemo()" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">
                 ↺ Reset Demo Dataset
             </button>
         </div>
 
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
-                <div class="text-xs uppercase font-semibold text-stone-400">Gross Revenue</div>
-                <div class="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">${fmtUSD(grossRevenue)}</div>
-                <div class="text-xs text-stone-500 mt-1">USD · Including 8% tax · Excl. cancelled</div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <div class="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+                <div class="text-[11px] sm:text-xs uppercase font-semibold text-stone-400">Gross Revenue</div>
+                <div class="text-xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">${fmtUSD(grossRevenue)}</div>
+                <div class="text-[11px] text-stone-500 mt-1">USD · Incl. 8% tax</div>
             </div>
-            <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
-                <div class="text-xs uppercase font-semibold text-stone-400">Total Orders</div>
-                <div class="text-2xl sm:text-3xl font-bold mt-1">${state.db.orders.length}</div>
-                <div class="text-xs text-emerald-600 mt-1">${activeOrders.length} active / completed</div>
+            <div class="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+                <div class="text-[11px] sm:text-xs uppercase font-semibold text-stone-400">Total Orders</div>
+                <div class="text-xl sm:text-3xl font-bold mt-1">${state.db.orders.length}</div>
+                <div class="text-[11px] text-emerald-600 mt-1">${activeOrders.length} active / completed</div>
             </div>
-            <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
-                <div class="text-xs uppercase font-semibold text-stone-400">Average Order Value</div>
-                <div class="text-2xl sm:text-3xl font-bold mt-1">${fmtUSD(avgTicket)}</div>
-                <div class="text-xs text-stone-500 mt-1">Across ${state.db.customers.length} customers</div>
+            <div class="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+                <div class="text-[11px] sm:text-xs uppercase font-semibold text-stone-400">Avg. Order</div>
+                <div class="text-xl sm:text-3xl font-bold mt-1">${fmtUSD(avgTicket)}</div>
+                <div class="text-[11px] text-stone-500 mt-1">${state.db.customers.length} customers</div>
             </div>
-            <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
-                <div class="text-xs uppercase font-semibold text-stone-400">Inventory Watch</div>
-                <div class="text-2xl sm:text-3xl font-bold ${lowStock.length ? 'text-red-500' : 'text-emerald-500'} mt-1">${lowStock.length} Low Stock</div>
-                <div class="text-xs text-stone-500 mt-1">${state.db.products.length} total SKUs in catalog</div>
+            <div class="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+                <div class="text-[11px] sm:text-xs uppercase font-semibold text-stone-400">Inventory</div>
+                <div class="text-xl sm:text-3xl font-bold ${lowStock.length ? 'text-red-500' : 'text-emerald-500'} mt-1">${lowStock.length} Low</div>
+                <div class="text-[11px] text-stone-500 mt-1">${state.db.products.length} catalog SKUs</div>
             </div>
         </div>
 
@@ -1456,6 +1895,7 @@
         });
     }
 
+    // ---------------- MODALS & DRAWERS ----------------
     function renderCustomizerModal() {
         const c = state.customizer;
         const p = c.product;
@@ -1470,7 +1910,7 @@
 
         document.getElementById('customizerModalBody').innerHTML = `
             <div class="relative h-52 bg-stone-200 dark:bg-stone-800">
-                <img src="${esc(p.image_url || FALLBACK_IMG)}" alt="${esc(p.name)}" class="w-full h-full object-cover">
+                <img src="${esc(safeImageUrl(p.image_url))}" alt="${esc(p.name)}" class="w-full h-full object-cover">
                 <button type="button" aria-label="Close customizer" onclick="EB.closeCustomizer()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white font-bold">✕</button>
             </div>
             <div class="p-6 space-y-4">
@@ -1551,6 +1991,10 @@
         const tax = taxable * 0.08;
         const grand = taxable + tax;
 
+        const prefillName = state.cartMeta.guestName || (state.session.role === 'customer' ? state.session.name : '');
+        const prefillEmail = state.cartMeta.guestEmail || (state.session.role === 'customer' ? state.session.email : '');
+        const prefillPhone = state.cartMeta.guestPhone || (state.session.role === 'customer' ? state.session.phone : '');
+
         document.getElementById('cartDrawerBody').innerHTML = `
             <div class="flex items-center justify-between p-5 border-b border-stone-200 dark:border-stone-800">
                 <div>
@@ -1563,7 +2007,7 @@
             <div class="flex-1 overflow-y-auto p-5 space-y-4">
                 ${state.cart.length ? state.cart.map((item, idx) => `
                     <div class="flex gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/60 dark:border-stone-800">
-                        <img src="${esc(item.image_url || FALLBACK_IMG)}" alt="${esc(item.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0">
+                        <img src="${esc(safeImageUrl(item.image_url))}" alt="${esc(item.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0">
                         <div class="flex-1 min-w-0">
                             <div class="font-bold text-sm truncate">${esc(item.name)}</div>
                             <div class="text-[11px] text-stone-500 mb-2">${esc(item.options)}</div>
@@ -1583,8 +2027,8 @@
                 <div class="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
                     <div class="flex gap-2">
                         <input id="promoInput" aria-label="Promo code" type="text" placeholder="Promo code (EMBER10 / BREW15)" value="${esc(state.cartMeta.promoCode)}"
-                               class="flex-1 px-3 py-2 rounded-xl text-xs uppercase bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                        <button type="button" onclick="EB.applyPromo()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-stone-700 text-white">Apply</button>
+                               class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs uppercase bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <button type="button" onclick="EB.applyPromo()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-stone-700 text-white shrink-0">Apply</button>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
@@ -1596,22 +2040,24 @@
 
                     <div>
                         <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
-                            <span>Customer Profile</span>
-                            <button type="button" onclick="EB.setCartMeta('customerMode', '${state.cartMeta.customerMode === 'existing' ? 'new' : 'existing'}')" class="text-amber-600 underline">
-                                ${state.cartMeta.customerMode === 'existing' ? '+ Enter New Guest' : 'Choose Existing'}
+                            <span>Name for This Order</span>
+                            <button type="button" onclick="EB.setCartMeta('customerMode', '${state.cartMeta.customerMode === 'new' ? 'existing' : 'new'}')" class="text-amber-600 underline">
+                                ${state.cartMeta.customerMode === 'new' ? 'Or pick sample customer' : '+ Type my own name'}
                             </button>
                         </div>
-                        ${state.cartMeta.customerMode === 'existing' ? `
-                            <select aria-label="Select customer profile" onchange="EB.setCartMeta('customerId', this.value)"
-                                    class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        ${state.cartMeta.customerMode === 'new' ? `
+                            <div class="space-y-2">
+                                <input id="guestNameInput" aria-label="Your Name" type="text" value="${esc(prefillName)}" placeholder="Your Name * (e.g. Jordan Lee)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input id="guestEmailInput" aria-label="Email Address" type="email" value="${esc(prefillEmail)}" placeholder="Email (optional)" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                    <input id="guestPhoneInput" aria-label="Phone Number" type="text" value="${esc(prefillPhone)}" placeholder="Phone (optional)" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                                </div>
+                            </div>
+                        ` : `
+                            <select aria-label="Select sample customer" onchange="EB.setCartMeta('customerId', this.value)"
+                                    class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                                 ${state.db.customers.map(c => `<option value="${c.id}" ${Number(state.cartMeta.customerId) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.email)})</option>`).join('')}
                             </select>
-                        ` : `
-                            <div class="space-y-2">
-                                <input id="guestNameInput" aria-label="Guest full name" type="text" placeholder="Your Full Name" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                <input id="guestEmailInput" aria-label="Guest email address" type="email" placeholder="Email Address" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                <input id="guestPhoneInput" aria-label="Guest phone number" type="text" placeholder="Phone Number" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                            </div>
                         `}
                     </div>
                 </div>` : ''}
@@ -1632,11 +2078,23 @@
         `;
     }
 
+    function renderReceiptStepControl(orderId, staffCanAdvance, currentIdx, lastIdx) {
+        if (staffCanAdvance && currentIdx < lastIdx) {
+            return `<button type="button" onclick="EB.advanceOrderStatus(${orderId})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] shrink-0">Advance Step &rarr;</button>`;
+        }
+        if (currentIdx === lastIdx) {
+            return `<span class="text-emerald-600">Served ✓</span>`;
+        }
+        return `<button type="button" onclick="EB.closeReceipt(); EB.openAuthModal('staff');" class="text-[11px] text-amber-600 underline shrink-0">Staff Portal &rarr;</button>`;
+    }
+
     function renderReceiptModal(order) {
         const cust = getCustomer(order.customer_id);
         const totals = calcOrderTotals(order);
         const steps = ['Pending', 'Preparing', 'Ready', 'Completed'];
         const currentIdx = steps.indexOf(order.status);
+        const staffCanAdvance = isStaff(state.session.role);
+        const stepActionHtml = renderReceiptStepControl(order.id, staffCanAdvance, currentIdx, steps.length - 1);
 
         document.getElementById('receiptModalBody').innerHTML = `
             <div id="printableReceiptArea" class="p-6 space-y-5">
@@ -1651,9 +2109,9 @@
 
                 ${order.status === 'Cancelled' ? `<div class="p-3 rounded-xl bg-red-500/15 text-red-600 text-xs font-bold text-center">Order Cancelled</div>` : `
                 <div class="p-4 rounded-2xl bg-stone-100 dark:bg-stone-800/80 print:hidden">
-                    <div class="flex items-center justify-between text-xs font-semibold mb-2">
+                    <div class="flex items-center justify-between gap-2 text-xs font-semibold mb-2">
                         <span>Live Kitchen Status: <strong class="text-amber-600 dark:text-amber-400">${esc(order.status)}</strong></span>
-                        ${currentIdx < steps.length - 1 ? `<button type="button" onclick="EB.advanceOrderStatus(${order.id})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px]">Simulate Next Step &rarr;</button>` : `<span class="text-emerald-600">Served ✓</span>`}
+                        ${stepActionHtml}
                     </div>
                     <div class="grid grid-cols-4 gap-1.5">
                         ${steps.map((st, idx) => `
@@ -1667,7 +2125,7 @@
 
                 <div class="text-xs border-y border-dashed border-stone-300 dark:border-stone-700 py-3 space-y-1">
                     <div><strong>Customer:</strong> ${esc(cust.name)}</div>
-                    <div><strong>Contact:</strong> ${esc(cust.email)} · ${esc(cust.phone)}</div>
+                    ${staffCanAdvance ? `<div><strong>Contact:</strong> ${esc(cust.email)} · ${esc(cust.phone)}</div>` : ''}
                 </div>
 
                 <div class="space-y-2 text-xs">
@@ -1693,7 +2151,7 @@
                 </div>
 
                 <div class="flex gap-2 pt-2 print:hidden">
-                    <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Print Thermal Receipt</button>
+                    <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Print Receipt</button>
                     <button type="button" onclick="EB.closeReceipt()" class="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white text-xs font-semibold">Done</button>
                 </div>
             </div>`;
@@ -1710,8 +2168,8 @@
                 <h3 class="font-serif-display text-xl font-bold mb-4">${p.id ? 'Edit Menu Item' : 'Add Menu Item'}</h3>
                 <form onsubmit="EB.saveProductForm(event)" class="space-y-3 text-xs sm:text-sm">
                     <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-stone-50 dark:bg-stone-800">
-                        <img id="modalImgPreview" src="${esc(p.image_url || FALLBACK_IMG)}" alt="Preview" class="w-16 h-16 rounded-xl object-cover">
-                        <div class="text-xs text-stone-500">Paste any Unsplash or web image URL below to preview live.</div>
+                        <img id="modalImgPreview" src="${esc(safeImageUrl(p.image_url))}" alt="Preview" class="w-16 h-16 rounded-xl object-cover">
+                        <div class="text-xs text-stone-500">Paste any Unsplash or HTTPS image URL below to preview live.</div>
                     </div>
                     <div class="grid grid-cols-3 gap-2">
                         <input name="name" aria-label="Product Name" placeholder="Product Name *" value="${esc(p.name)}" required class="col-span-2 px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
@@ -1768,7 +2226,11 @@
     function renderMain() {
         const root = document.getElementById('appMainRoot');
         if (!root) return;
+        if (!canAccessView(state.session.role, state.view)) {
+            state.view = 'storefront';
+        }
         if (state.view === 'storefront') root.innerHTML = renderStorefrontView();
+        else if (state.view === 'my-orders') root.innerHTML = renderMyOrdersView();
         else if (state.view === 'pos') root.innerHTML = renderPosView();
         else if (state.view === 'kitchen') root.innerHTML = renderKitchenView();
         else root.innerHTML = renderAdminView();
@@ -1780,7 +2242,7 @@
 
     function renderAll() {
         applyTheme();
-        renderHeaderCounts();
+        renderHeader();
         renderMain();
     }
 
