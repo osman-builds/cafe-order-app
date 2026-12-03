@@ -44,8 +44,8 @@ class CafeOrderSystemTest extends TestCase
         $this->assertGreaterThanOrEqual(8, Product::count());
         $this->assertGreaterThanOrEqual(5, Order::count());
 
-        $this->assertDatabaseHas('users', ['email' => 'admin@uniten.edu.my', 'role' => 'admin']);
-        $this->assertDatabaseHas('users', ['email' => 'cashier@uniten.edu.my', 'role' => 'cashier']);
+        $this->assertDatabaseHas('users', ['email' => 'admin@emberandbrew.com', 'role' => 'admin']);
+        $this->assertDatabaseHas('users', ['email' => 'cashier@emberandbrew.com', 'role' => 'cashier']);
 
         foreach (Order::with('products')->get() as $order) {
             $this->assertGreaterThanOrEqual(2, $order->products->count());
@@ -55,7 +55,7 @@ class CafeOrderSystemTest extends TestCase
 
     public function test_admin_can_access_all_modules_and_sees_crud_buttons(): void
     {
-        $admin = User::where('email', 'admin@uniten.edu.my')->firstOrFail();
+        $admin = User::where('email', 'admin@emberandbrew.com')->firstOrFail();
 
         $this->actingAs($admin)->get('/dashboard')
             ->assertStatus(200)
@@ -79,7 +79,7 @@ class CafeOrderSystemTest extends TestCase
 
     public function test_cashier_authorization_rules_are_enforced(): void
     {
-        $cashier = User::where('email', 'cashier@uniten.edu.my')->firstOrFail();
+        $cashier = User::where('email', 'cashier@emberandbrew.com')->firstOrFail();
         $product = Product::firstOrFail();
 
         // Can view dashboard, products, and orders
@@ -109,7 +109,7 @@ class CafeOrderSystemTest extends TestCase
 
     public function test_product_crud_and_validation(): void
     {
-        $admin = User::where('email', 'admin@uniten.edu.my')->firstOrFail();
+        $admin = User::where('email', 'admin@emberandbrew.com')->firstOrFail();
         $category = Category::firstOrFail();
 
         // Empty submission fails validation
@@ -145,7 +145,7 @@ class CafeOrderSystemTest extends TestCase
 
     public function test_order_crud_and_pivot_product_management(): void
     {
-        $cashier = User::where('email', 'cashier@uniten.edu.my')->firstOrFail();
+        $cashier = User::where('email', 'cashier@emberandbrew.com')->firstOrFail();
         $customer = Customer::firstOrFail();
         $product1 = Product::firstOrFail();
         $product2 = Product::skip(1)->firstOrFail();
@@ -243,7 +243,7 @@ class CafeOrderSystemTest extends TestCase
             ->assertSee('1. With Cashier');
 
         // Cashier sees order on Kitchen board & advances Pending -> Preparing -> Ready -> Completed
-        $cashier = User::where('email', 'cashier@uniten.edu.my')->firstOrFail();
+        $cashier = User::where('email', 'cashier@emberandbrew.com')->firstOrFail();
         $this->actingAs($cashier)->get('/kitchen')->assertStatus(200)->assertSee($order->order_no);
 
         $this->actingAs($cashier)->patch("/orders/{$order->id}/status", ['status' => 'Preparing'])->assertRedirect();

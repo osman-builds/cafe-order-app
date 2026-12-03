@@ -9,10 +9,14 @@ use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Public Customer Storefront, Cart Checkout & Live Order Status Tracker
+// Public Customer Storefront, Cart Checkout & Live Order Status Tracker (rate-limited)
 Route::get('/', [StorefrontController::class, 'index'])->name('welcome');
-Route::post('/storefront/checkout', [StorefrontController::class, 'checkout'])->name('storefront.checkout');
-Route::get('/track/{order_no}', [StorefrontController::class, 'track'])->name('storefront.track');
+Route::post('/storefront/checkout', [StorefrontController::class, 'checkout'])
+    ->middleware('throttle:10,1')
+    ->name('storefront.checkout');
+Route::get('/track/{order_no}', [StorefrontController::class, 'track'])
+    ->middleware('throttle:30,1')
+    ->name('storefront.track');
 
 Auth::routes();
 

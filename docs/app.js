@@ -97,6 +97,19 @@
             .replaceAll("'", '&#39;');
     }
 
+    function safeImageUrl(url) {
+        if (!url) return FALLBACK_IMG;
+        try {
+            const parsed = new URL(String(url));
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.href;
+            }
+        } catch {
+            // reject invalid or non-http(s) URLs such as javascript:
+        }
+        return FALLBACK_IMG;
+    }
+
     function getCategory(id) {
         return state.db.categories.find(c => Number(c.id) === Number(id)) || { name: 'Uncategorized' };
     }
@@ -506,7 +519,7 @@
             const stock = Number.parseInt(f.stock.value, 10);
             const category_id = Number.parseInt(f.category_id.value, 10);
             const badge = f.badge.value.trim();
-            const image_url = f.image_url.value.trim() || FALLBACK_IMG;
+            const image_url = safeImageUrl(f.image_url.value.trim());
             const description = f.description.value.trim();
             const customizableDrink = f.customizableDrink.checked;
 

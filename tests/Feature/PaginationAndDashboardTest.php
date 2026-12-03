@@ -21,7 +21,7 @@ class PaginationAndDashboardTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
-        $this->admin = User::where('email', 'admin@uniten.edu.my')->firstOrFail();
+        $this->admin = User::where('email', 'admin@emberandbrew.com')->firstOrFail();
     }
 
     public function test_product_and_order_lists_paginate_10_records_per_page(): void

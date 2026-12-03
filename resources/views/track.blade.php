@@ -54,7 +54,11 @@
         <div class="card">
             <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
-                    <strong>Customer:</strong> {{ $order->customer->name }} ({{ $order->customer->phone }})
+                    @auth
+                        <strong>Customer:</strong> {{ $order->customer->name }} ({{ $order->customer->phone }})
+                    @else
+                        <strong>Customer:</strong> {{ $maskedCustomerName }}
+                    @endauth
                     &middot; <span class="badge bg-secondary rounded-pill">{{ $order->order_type ?? 'Dine-In' }}</span>
                 </div>
                 <span class="text-muted small">{{ $order->order_date->format('M d, Y') }}</span>

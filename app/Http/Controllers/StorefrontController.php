@@ -35,21 +35,22 @@ class StorefrontController extends Controller
             'customer_phone' => ['required', 'string', 'max:30'],
             'order_type' => ['required', 'in:Dine-In,Takeaway'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'cart_json' => ['required', 'string'],
+            'cart_json' => ['required', 'string', 'max:10000'],
         ]);
 
         $cartItems = json_decode($validated['cart_json'], true);
 
-        if (! is_array($cartItems) || empty($cartItems)) {
-            return back()->with('error', 'Your cart is empty. Please choose at least one item from the menu.')->withInput();
+        if (! is_array($cartItems) || empty($cartItems) || count($cartItems) > 30) {
+            return back()->with('error', 'Your cart is empty or exceeds the item limit.')->withInput();
         }
 
         $order = DB::transaction(function () use ($validated, $cartItems) {
-            $customer = Customer::updateOrCreate(
+            // Use firstOrCreate so unauthenticated guests cannot overwrite an existing customer's profile
+            $customer = Customer::firstOrCreate(
                 ['email' => strtolower(trim($validated['customer_email']))],
                 [
-                    'name' => $validated['customer_name'],
-                    'phone' => $validated['customer_phone'],
+                    'name' => trim($validated['customer_name']),
+                    'phone' => trim($validated['customer_phone']),
                 ]
             );
 
@@ -62,16 +63,16 @@ class StorefrontController extends Controller
 
             $noteLines = [];
             if (! empty($validated['notes'])) {
-                $noteLines[] = $validated['notes'];
+                $noteLines[] = trim($validated['notes']);
             }
 
             $aggregated = [];
             foreach ($cartItems as $line) {
                 $productId = (int) ($line['product_id'] ?? 0);
-                $qty = max(1, (int) ($line['quantity'] ?? 1));
-                $options = trim((string) ($line['options'] ?? ''));
+                $qty = min(20, max(1, (int) ($line['quantity'] ?? 1)));
+                $options = mb_substr(trim((string) ($line['options'] ?? '')), 0, 160);
 
-                $product = Product::findOrFail($productId);
+                $product = Product::lockForUpdate()->findOrFail($productId);
                 $aggregated[$productId] = ($aggregated[$productId] ?? 0) + $qty;
 
                 if ($options !== '') {
@@ -84,7 +85,7 @@ class StorefrontController extends Controller
             $order = Order::create([
                 'order_no' => $orderNo,
                 'order_date' => now()->toDateString(),
-                'status' => 'Pending', // Arrives at Cashier queue first -> then Kitchen Preparing -> Ready -> Completed
+                'status' => 'Pending',
                 'order_type' => $validated['order_type'],
                 'notes' => implode(' | ', $noteLines) ?: null,
                 'customer_id' => $customer->id,
@@ -111,6 +112,12 @@ class StorefrontController extends Controller
 
         $grandTotal = $order->products->sum(fn ($p) => (float) $p->price * (int) $p->pivot->quantity);
 
-        return view('track', compact('order', 'grandTotal'));
+        // Mask customer PII for unauthenticated public tracker requests (mitigates IDOR PII exposure)
+        $parts = preg_split('/\s+/', trim($order->customer->name)) ?: ['Guest'];
+        $maskedCustomerName = count($parts) > 1
+            ? $parts[0].' '.mb_substr($parts[1], 0, 1).'.'
+            : $parts[0];
+
+        return view('track', compact('order', 'grandTotal', 'maskedCustomerName'));
     }
 }

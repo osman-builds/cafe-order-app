@@ -21,7 +21,7 @@ class AuthTest extends TestCase
     {
         $response = $this->post('/register', [
             'name' => 'New Cashier',
-            'email' => 'newcashier@uniten.edu.my',
+            'email' => 'newcashier@emberandbrew.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ]);
@@ -29,7 +29,7 @@ class AuthTest extends TestCase
         $response->assertRedirect('/dashboard');
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
-            'email' => 'newcashier@uniten.edu.my',
+            'email' => 'newcashier@emberandbrew.com',
             'role' => 'cashier',
         ]);
     }
@@ -37,27 +37,27 @@ class AuthTest extends TestCase
     public function test_seeded_admin_and_cashier_can_login(): void
     {
         $this->post('/login', [
-            'email' => 'admin@uniten.edu.my',
+            'email' => 'admin@emberandbrew.com',
             'password' => 'password',
         ])->assertRedirect('/dashboard');
 
-        $this->assertAuthenticatedAs(User::where('email', 'admin@uniten.edu.my')->first());
+        $this->assertAuthenticatedAs(User::where('email', 'admin@emberandbrew.com')->first());
 
         $this->post('/logout')->assertRedirect('/');
         $this->assertGuest();
 
         $this->post('/login', [
-            'email' => 'cashier@uniten.edu.my',
+            'email' => 'cashier@emberandbrew.com',
             'password' => 'password',
         ])->assertRedirect('/dashboard');
 
-        $this->assertAuthenticatedAs(User::where('email', 'cashier@uniten.edu.my')->first());
+        $this->assertAuthenticatedAs(User::where('email', 'cashier@emberandbrew.com')->first());
     }
 
     public function test_login_fails_with_invalid_password(): void
     {
         $this->post('/login', [
-            'email' => 'admin@uniten.edu.my',
+            'email' => 'admin@emberandbrew.com',
             'password' => 'wrong-password',
         ])->assertSessionHasErrors('email');
 

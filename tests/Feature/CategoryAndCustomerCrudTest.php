@@ -19,7 +19,7 @@ class CategoryAndCustomerCrudTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
-        $this->admin = User::where('email', 'admin@uniten.edu.my')->firstOrFail();
+        $this->admin = User::where('email', 'admin@emberandbrew.com')->firstOrFail();
     }
 
     public function test_admin_can_crud_categories_with_validation(): void

@@ -400,18 +400,37 @@
             return;
         }
 
+        function escHtml(str) {
+            return String(str ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function safeImgUrl(url) {
+            try {
+                const parsed = new URL(url);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+            } catch {
+                // fallback below
+            }
+            return 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80';
+        }
+
         formEl?.classList.remove('d-none');
         listEl.innerHTML = cart.map((item, idx) => `
             <div class="d-flex align-items-center gap-3 p-2 mb-2 rounded-3 border">
-                <img src="${item.photo}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:0.5rem;">
+                <img src="${escHtml(safeImgUrl(item.photo))}" alt="${escHtml(item.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:0.5rem;">
                 <div class="flex-grow-1 min-w-0">
-                    <div class="fw-semibold small text-truncate">${item.name}</div>
-                    ${item.options ? `<div class="text-muted" style="font-size:11px;">${item.options}</div>` : ''}
-                    <div class="fw-bold small" style="color:#c86d3b;">$${(item.price * item.quantity).toFixed(2)}</div>
+                    <div class="fw-semibold small text-truncate">${escHtml(item.name)}</div>
+                    ${item.options ? `<div class="text-muted" style="font-size:11px;">${escHtml(item.options)}</div>` : ''}
+                    <div class="fw-bold small" style="color:#c86d3b;">$${(Number(item.price) * Number(item.quantity)).toFixed(2)}</div>
                 </div>
                 <div class="d-flex align-items-center gap-1">
                     <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="stepCartQty(${idx}, -1)">-</button>
-                    <span class="small fw-bold px-1">${item.quantity}</span>
+                    <span class="small fw-bold px-1">${Number(item.quantity)}</span>
                     <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="stepCartQty(${idx}, 1)">+</button>
                 </div>
             </div>

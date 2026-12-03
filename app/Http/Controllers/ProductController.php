@@ -37,7 +37,7 @@ class ProductController extends Controller
             'price' => ['required', 'numeric', 'min:0.01'],
             'stock' => ['required', 'integer', 'min:0'],
             'category_id' => ['required', 'exists:categories,id'],
-            'image_url' => ['nullable', 'url', 'max:500'],
+            'image_url' => ['nullable', 'url:http,https', 'max:500'],
             'badge' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -75,7 +75,7 @@ class ProductController extends Controller
             'price' => ['required', 'numeric', 'min:0.01'],
             'stock' => ['required', 'integer', 'min:0'],
             'category_id' => ['required', 'exists:categories,id'],
-            'image_url' => ['nullable', 'url', 'max:500'],
+            'image_url' => ['nullable', 'url:http,https', 'max:500'],
             'badge' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);

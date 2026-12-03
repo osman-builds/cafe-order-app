@@ -5,7 +5,7 @@
 [![Live Demo](https://img.shields.io/badge/Live_Site-cafe.mysubshield.me-c86d3b?style=for-the-badge&logo=cloudflare&logoColor=white)](https://cafe.mysubshield.me)
 [![Laravel 13](https://img.shields.io/badge/Backend-Laravel_13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![MySQL 8](https://img.shields.io/badge/Database-MySQL_8-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com)
-[![Tests](https://img.shields.io/badge/PHPUnit-19_Passing_(239_Assertions)-16a34a?style=for-the-badge)](./tests)
+[![Tests](https://img.shields.io/badge/PHPUnit-23_Passing-16a34a?style=for-the-badge)](./tests)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=osman-builds_cafe-order-app&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=osman-builds_cafe-order-app)
 
 **A modern full-stack café ordering storefront, Cashier Point-of-Sale (POS) terminal, real-time Kitchen Kanban board, and executive analytics platform.**
@@ -14,9 +14,26 @@
 
 <br>
 
-[![Ember & Brew Live Preview](./.github/preview.jpg)](https://cafe.mysubshield.me)
+[![Ember & Brew Live Walkthrough](./.github/screenshots/ember-brew-demo.gif)](https://cafe.mysubshield.me)
 
 </div>
+
+---
+
+## Live Application Screenshots
+
+| Editorial Storefront Hero | Full Café Menu & Drink Customizer |
+| :---: | :---: |
+| [![Storefront Hero](./.github/screenshots/storefront-hero.jpg)](https://cafe.mysubshield.me) | [![Full Menu](./.github/screenshots/storefront-menu.jpg)](https://cafe.mysubshield.me) |
+| **Split-Screen Cashier POS Terminal** | **Cashier & Kitchen Preparation Board** |
+| [![Cashier POS](./.github/screenshots/cashier-pos.jpg)](https://cafe.mysubshield.me) | [![Kitchen Kanban Board](./.github/screenshots/kitchen-board.jpg)](https://cafe.mysubshield.me) |
+
+<p align="center">
+  <strong>Admin Studio &amp; Chart.js Executive Analytics</strong><br><br>
+  <a href="https://cafe.mysubshield.me">
+    <img src="./.github/screenshots/admin-studio.jpg" alt="Admin Studio Analytics" width="85%" />
+  </a>
+</p>
 
 ---
 
@@ -48,12 +65,15 @@ Deployed automatically via GitHub Actions + Cloudflare custom domain (`docs/`):
   - **Admin (`admin`)**: Full CRUD over Categories, Customers, Products, Orders, Kitchen Board, and Studio Dashboard.
   - **Cashier (`cashier`)**: Views Dashboard & Menu, operates Orders and the **Cashier & Kitchen Board** (`/kitchen`), while blocked (`403 Forbidden`) from Category/Customer admin routes (`admin-only` Gate) and Product mutations (`ProductPolicy`).
 - **Relational Database Schema**:
-  - `categories` (`1:N`) `products` (with `price`, `stock`, `image_url`, `badge`, `description`)
-  - `customers` (`1:N`) `orders` (with `order_no`, `order_date`, `status`, `order_type`, `notes`)
+  - `categories` (`1:N`) `products` (`price`, `stock`, `image_url`, `badge`, `description`)
+  - `customers` (`1:N`) `orders` (`order_no`, `order_date`, `status`, `order_type`, `notes`)
   - `orders` (`M:N`) `products` via `order_product` pivot (`quantity`, timestamps, cascading foreign keys)
-- **Engineering & Security Practices**:
-  - **19 PHPUnit Feature Tests (`239 assertions`)** covering auth, policies, gates, validation, cascade deletes, pagination, order pivot totals, and the public storefront → cashier → kitchen flow.
-  - **SHA-pinned GitHub Actions** deployment pipeline, **Subresource Integrity (SRI)** for CDN libraries, precompiled static Tailwind CSS, and WCAG-accessible forms & tables.
+
+### 3. OWASP Top 10 Security & Code Quality
+- **HTTP Security Headers & CSP**: Global `SecurityHeaders` middleware enforcing `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Content-Security-Policy`, and `HSTS` over HTTPS.
+- **Injection & XSS Prevention**: Parameterized Eloquent queries, strict HTML escaping in both Blade and client-side cart rendering, and `http/https`-only image URL validation (`url:http,https`).
+- **IDOR & Abuse Protection**: Public order tracking masks customer PII for unauthenticated guests, checkout uses `Customer::firstOrCreate()` to prevent profile overwrites, and public checkout/tracking routes are rate-limited (`throttle`).
+- **Supply Chain Integrity**: SHA-pinned GitHub Actions, `SHA-384` Subresource Integrity (SRI) for Chart.js, precompiled static Tailwind CSS, WCAG 2.1 accessibility, and zero Composer CVEs (`composer audit`).
 
 ---
 
@@ -61,10 +81,10 @@ Deployed automatically via GitHub Actions + Cloudflare custom domain (`docs/`):
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Backend** | PHP 8.3+, Laravel 13, Eloquent ORM, Policies & Gates |
+| **Backend** | PHP 8.3+, Laravel 13, Eloquent ORM, Policies & Gates, Security Headers Middleware |
 | **Database** | MySQL 8 (Production/Local) · SQLite in-memory (PHPUnit) |
 | **Frontend** | Tailwind CSS v4 (Static Build), Bootstrap 5, Vite, Chart.js |
-| **CI/CD & Hosting** | GitHub Actions, GitHub Pages, Cloudflare DNS, SonarCloud |
+| **CI/CD & Quality** | GitHub Actions, GitHub Pages, Cloudflare DNS, SonarCloud, PHPUnit |
 
 ---
 
@@ -89,13 +109,6 @@ php artisan migrate:fresh --seed
 npm run build
 php artisan serve
 ```
-
-### Demo Staff Accounts (Local Laravel App)
-
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin@uniten.edu.my` | `password` |
-| **Cashier** | `cashier@uniten.edu.my` | `password` |
 
 ### Run Test Suite
 
