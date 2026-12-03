@@ -6,20 +6,15 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self';">
     <title>Abdullahi Osman — AI-Native Systems &amp; DevOps Engineer</title>
-    <meta name="description" content="Abdullahi Osman — Final-year Software Engineering student at UNITEN seeking a 12-week internship (May–Aug 2027). Shipping live web apps, Azure VM cloud deployments, CI/CD, OWASP security, and Agentic AI workflows.">
+    <meta name="description" content="Interactive portfolio of Abdullahi Osman — Final-year Software Engineering student at UNITEN seeking a 12-week internship (May–Aug 2027). Play the DevOps Boss Fight, explore the Project Solar System, and test shipped apps.">
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./styles.css?v=2">
+    <link rel="stylesheet" href="./styles.css?v=3">
 </head>
 <body>
-    <!-- Animated Tech Grid & Ambient Orbs -->
-    <div class="tech-backdrop" aria-hidden="true">
-        <div class="orb orb-1"></div>
-        <div class="orb orb-2"></div>
-        <div class="orb orb-3"></div>
-    </div>
+    <div class="tech-backdrop" aria-hidden="true"></div>
 
     <header class="site-header">
         <div class="container nav-row">
@@ -29,10 +24,11 @@
             </a>
 
             <nav class="nav-links" aria-label="Primary navigation">
+                <a href="#solar">Project Orbit</a>
+                <a href="#arena">Boss Fight</a>
                 <a href="#pipeline">AI Pipeline</a>
-                <a href="#projects">Projects</a>
-                <a href="#capabilities">Stack &amp; Security</a>
-                <a href="#contact">Internship</a>
+                <a href="#capabilities">Stack</a>
+                <a href="#contact">May 2027</a>
             </nav>
 
             <div class="nav-actions">
@@ -48,249 +44,203 @@
             </div>
         </div>
         <nav id="mobileMenuPanel" class="mobile-menu" aria-label="Mobile navigation">
+            <a href="#solar">Project Orbit</a>
+            <a href="#arena">Boss Fight</a>
             <a href="#pipeline">AI Pipeline</a>
-            <a href="#projects">Projects</a>
-            <a href="#capabilities">Stack &amp; Security</a>
-            <a href="#contact">Internship</a>
+            <a href="#capabilities">Stack</a>
             <a href="mailto:abdullahiosman6543@gmail.com">Email Me</a>
             <a href="https://github.com/osman-builds" target="_blank" rel="noopener">GitHub &nearr;</a>
         </nav>
     </header>
 
     <main id="top">
-        <!-- Hero with Live Interactive Terminal -->
+        <!-- Interactive Rooftop Cyber-Ops Hero -->
         <section class="hero">
-            <div class="container hero-grid">
-                <div class="hero-copy">
-                    <div class="availability-pill">
-                        <span class="pulse-dot" aria-hidden="true"></span>
-                        <span>12-Week Internship · May – August 2027 · Final-Year UNITEN</span>
-                    </div>
-                    <div class="role-kicker font-mono">AI-Native Systems &amp; DevOps Engineer</div>
-                    <h1>
-                        I ship <span class="gradient-text">live web apps, cloud DevOps &amp; hardened security</span> — not textbook theory.
-                    </h1>
-                    <p class="hero-lead">
-                        Final-year <strong>Software Engineering</strong> student at <strong>UNITEN</strong> (1 semester remaining). Instead of grinding abstract puzzles, I build and deploy real systems across <strong>Azure VMs, Laravel, .NET MAUI Android, CI/CD, and OWASP security</strong> — using <strong>Agentic AI workflows</strong> to move at startup speed with automated test verification.
-                    </p>
-                    <div class="hero-cta">
-                        <a href="#projects" class="btn btn-primary">Explore Shipped Systems &darr;</a>
-                        <a href="mailto:abdullahiosman6543@gmail.com" class="btn btn-secondary">Email Me Directly</a>
-                        <button type="button" id="copyEmailHero" class="btn btn-secondary font-mono">Copy Email</button>
-                    </div>
-                    <div class="quick-meta font-mono">
-                        <span><strong>UNITEN</strong> · B.Sc. Software Engineering</span>
-                        <span><strong>Window:</strong> May–Aug 2027 (12 wks)</span>
-                        <span><strong>Email:</strong> abdullahiosman6543@gmail.com</span>
+            <div class="container">
+                <div class="hero-stage">
+                    <canvas id="opsCanvas" class="skyline-canvas" aria-label="Interactive pixel-art cyber-ops skyline — click to fire telemetry packets"></canvas>
+                    <div class="stage-hud font-mono">
+                        <span class="hud-chip hud-chip-live">● ROOFTOP OPS · TAP SKYLINE</span>
+                        <span class="hud-chip hud-hint">CLICK SKYLINE TO DISPATCH PACKETS</span>
                     </div>
                 </div>
 
-                <!-- Interactive Terminal -->
-                <div class="terminal-card" aria-label="Interactive engineering terminal">
-                    <div class="term-topbar">
-                        <div class="term-dots" aria-hidden="true">
-                            <span class="dot dot-red"></span>
-                            <span class="dot dot-amber"></span>
-                            <span class="dot dot-green"></span>
+                <div class="hero-grid">
+                    <div class="hero-copy">
+                        <div class="availability-pill">
+                            <span class="pulse-dot" aria-hidden="true"></span>
+                            <span>12-Week Internship · May – August 2027 · Final-Year UNITEN</span>
                         </div>
-                        <div class="term-title font-mono">osman@azure-vm: ~/systems</div>
+                        <div class="role-kicker font-mono">AI-Native Systems &amp; DevOps Engineer</div>
+                        <h1>
+                            I ship <span class="gradient-text">live cloud apps, DevOps pipelines &amp; hardened security</span> — not textbook theory.
+                        </h1>
+                        <p class="hero-lead">
+                            Final-year <strong>Software Engineering</strong> student at <strong>UNITEN</strong> (1 semester remaining). Instead of grinding abstract puzzles, I deploy real systems across <strong>Azure VMs, Laravel, .NET MAUI Android, CI/CD, and OWASP AppSec</strong> — accelerated with <strong>Agentic AI workflows</strong> and automated tests.
+                        </p>
+                        <div class="hero-cta">
+                            <a href="#arena" class="btn btn-primary">Play Boss Fight: Defend Prod &rarr;</a>
+                            <a href="#solar" class="btn btn-secondary">Explore Project Orbit &darr;</a>
+                            <button type="button" id="copyEmailHero" class="btn btn-secondary font-mono">Copy Gmail</button>
+                        </div>
+                        <div class="quick-meta font-mono">
+                            <span><strong>UNITEN</strong> · B.Sc. Software Engineering</span>
+                            <span><strong>Window:</strong> May–Aug 2027 (12 wks)</span>
+                            <span><strong>Gmail:</strong> abdullahiosman6543@gmail.com</span>
+                        </div>
                     </div>
-                    <div class="term-tabs font-mono" role="tablist" aria-label="Terminal views">
-                        <button type="button" class="term-tab active" data-term="profile">profile</button>
-                        <button type="button" class="term-tab" data-term="deploy">deploy</button>
-                        <button type="button" class="term-tab" data-term="security">security</button>
-                        <button type="button" class="term-tab" data-term="contact">contact</button>
+
+                    <!-- Interactive Terminal -->
+                    <div class="terminal-card" aria-label="Interactive engineering terminal">
+                        <div class="term-topbar">
+                            <div class="term-dots" aria-hidden="true">
+                                <span class="dot dot-red"></span>
+                                <span class="dot dot-amber"></span>
+                                <span class="dot dot-green"></span>
+                            </div>
+                            <div class="term-title font-mono">osman@azure-vm: ~/systems</div>
+                        </div>
+                        <div class="term-tabs font-mono" role="tablist" aria-label="Terminal views">
+                            <button type="button" class="term-tab active" data-term="profile">profile</button>
+                            <button type="button" class="term-tab" data-term="deploy">deploy</button>
+                            <button type="button" class="term-tab" data-term="security">security</button>
+                            <button type="button" class="term-tab" data-term="contact">contact</button>
+                        </div>
+                        <div id="terminalOutput" class="term-body font-mono" aria-live="polite"></div>
                     </div>
-                    <div id="terminalOutput" class="term-body font-mono" aria-live="polite"></div>
                 </div>
             </div>
         </section>
 
-        <!-- Animated Agentic AI + CI/CD Delivery Pipeline -->
+        <!-- Interactive Project Solar System -->
+        <section id="solar" class="section">
+            <div class="container">
+                <div class="section-eyebrow font-mono">// INTERACTIVE SYSTEM ORBIT</div>
+                <h2 class="section-title">My 3 Shipped Systems — Click Any Orbiting Planet</h2>
+                <p class="section-sub">
+                    Each project orbits around my Agentic AI &amp; DevOps core. Click a planet on the live canvas (or pick a system below) to inspect its architecture and launch it.
+                </p>
+
+                <div class="solar-layout">
+                    <div class="solar-stage">
+                        <canvas id="orbitCanvas" class="orbit-canvas" aria-label="Interactive orbiting project solar system"></canvas>
+                        <div class="planet-bar font-mono">
+                            <button type="button" class="planet-btn active" data-project="subtracker">01 · Sub Tracker</button>
+                            <button type="button" class="planet-btn" data-project="emberbrew">02 · Ember &amp; Brew</button>
+                            <button type="button" class="planet-btn" data-project="byteshield">03 · ByteShield</button>
+                        </div>
+                    </div>
+
+                    <article id="projectInspector" class="card inspector-card" aria-live="polite"></article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Playable DevOps & AppSec Boss Fight -->
+        <section id="arena" class="section">
+            <div class="container">
+                <div class="section-eyebrow font-mono">// INTERACTIVE MINI-GAME</div>
+                <h2 class="section-title">Boss Fight: Defeat VULN-HYDRA &amp; Ship to Prod</h2>
+                <p class="section-sub">
+                    Don't just read buzzwords — fight production threats using the exact engineering tools I ship with: Agentic AI patches, Strict CSP shields, PHPUnit/Playwright tests, and Azure CI/CD deploys.
+                </p>
+
+                <div class="arena-shell">
+                    <div class="arena-header font-mono">
+                        <span class="t-rose">⚔ ENCOUNTER: VULN-HYDRA (LVL 99 PROD THREAT)</span>
+                        <span id="bossStatusTag" class="t-ok">● PROD UPTIME: 100%</span>
+                    </div>
+
+                    <div class="arena-grid">
+                        <div class="boss-canvas-wrap">
+                            <canvas id="bossCanvas" class="boss-canvas" aria-label="Animated pixel-art VULN-HYDRA boss battle canvas"></canvas>
+                        </div>
+
+                        <div>
+                            <div class="hp-bars font-mono">
+                                <div class="hp-box">
+                                    <div class="hp-label">
+                                        <span class="t-ok">PROD UPTIME</span>
+                                        <span id="prodHpText">100 / 100</span>
+                                    </div>
+                                    <div class="hp-track"><div id="prodHpBar" class="hp-fill hp-prod"></div></div>
+                                </div>
+                                <div class="hp-box">
+                                    <div class="hp-label">
+                                        <span class="t-rose">VULN-HYDRA</span>
+                                        <span id="bossHpText">120 / 120</span>
+                                    </div>
+                                    <div class="hp-track"><div id="bossHpBar" class="hp-fill hp-boss"></div></div>
+                                </div>
+                            </div>
+
+                            <div class="move-grid">
+                                <button type="button" class="move-btn" data-move="ai">
+                                    <span class="move-name">⚡ Agentic AI Patch</span>
+                                    <span class="move-desc font-mono">Fast strike · 24-32 dmg</span>
+                                </button>
+                                <button type="button" class="move-btn" data-move="csp">
+                                    <span class="move-name">🛡️ Strict CSP Shield</span>
+                                    <span class="move-desc font-mono">14-20 dmg + Heal +22</span>
+                                </button>
+                                <button type="button" class="move-btn" data-move="tests">
+                                    <span class="move-name">🧪 PHPUnit + Playwright</span>
+                                    <span class="move-desc font-mono">Crit regression · 20-42 dmg</span>
+                                </button>
+                                <button type="button" class="move-btn" data-move="deploy">
+                                    <span class="move-name">🚀 Azure CI/CD Blast</span>
+                                    <span class="move-desc font-mono">Heavy deploy · 30-38 dmg</span>
+                                </button>
+                            </div>
+
+                            <div id="battleLog" class="battle-log font-mono" aria-live="polite">
+                                &gt; VULN-HYDRA blocks the May 2027 release pipeline! Pick an engineering move to deploy cleanly.
+                            </div>
+
+                            <div class="battle-footer">
+                                <span id="battleScore" class="font-mono t-muted">Deploys Won: 0</span>
+                                <button type="button" id="resetBossBtn" class="btn btn-secondary btn-sm font-mono">↺ Reset Battle</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Agentic AI + CI/CD Pipeline -->
         <section id="pipeline" class="section">
             <div class="container">
-                <div class="section-eyebrow font-mono">// AI-NATIVE ENGINEERING WORKFLOW</div>
-                <h2 class="section-title">How I Ship Faster with Agentic AI &amp; Automated Gates</h2>
+                <div class="section-eyebrow font-mono">// AI-NATIVE DELIVERY PIPELINE</div>
+                <h2 class="section-title">How I Use Agentic AI Without Sacrificing Rigor</h2>
                 <p class="section-sub">
-                    I pair Software Engineering architecture with Agentic AI to accelerate implementation — while forcing every change through real tests, static security scans, and automated CI/CD.
+                    Speed means nothing if prod breaks. I combine Agentic AI iteration speed with automated test suites, SonarCloud scans, and strict security gates.
                 </p>
 
                 <div class="pipeline-track" id="pipelineTrack">
-                    <article class="pipe-node active-step reveal">
-                        <div class="pipe-head font-mono">
-                            <span class="pipe-step">STAGE 01</span>
-                            <span class="pipe-status">SPEC</span>
-                        </div>
+                    <article class="pipe-node active-step">
+                        <div class="pipe-head font-mono"><span class="pipe-step">STAGE 01</span><span class="pipe-status">SPEC</span></div>
                         <h3>System Design</h3>
-                        <p>Normalized schemas, role boundaries, and deployment topology before writing code.</p>
+                        <p>Relational schemas, role boundaries &amp; cloud routing before writing code.</p>
                     </article>
-
-                    <article class="pipe-node reveal">
-                        <div class="pipe-head font-mono">
-                            <span class="pipe-step">STAGE 02</span>
-                            <span class="pipe-status">AI BUILD</span>
-                        </div>
+                    <article class="pipe-node">
+                        <div class="pipe-head font-mono"><span class="pipe-step">STAGE 02</span><span class="pipe-status">AI BUILD</span></div>
                         <h3>Agentic AI Velocity</h3>
-                        <p>Rapid feature iteration, responsive UI craft, and refactoring guided by strict constraints.</p>
+                        <p>Rapid feature builds, UI craft, and refactoring guided by tight architecture.</p>
                     </article>
-
-                    <article class="pipe-node reveal">
-                        <div class="pipe-head font-mono">
-                            <span class="pipe-step">STAGE 03</span>
-                            <span class="pipe-status">23 TESTS</span>
-                        </div>
+                    <article class="pipe-node">
+                        <div class="pipe-head font-mono"><span class="pipe-step">STAGE 03</span><span class="pipe-status">23 TESTS</span></div>
                         <h3>PHPUnit &amp; Playwright</h3>
-                        <p>Automated backend feature tests plus headless browser E2E, mobile layout &amp; offline PWA runs.</p>
+                        <p>Automated backend feature tests + browser mobile &amp; offline PWA verification.</p>
                     </article>
-
-                    <article class="pipe-node reveal">
-                        <div class="pipe-head font-mono">
-                            <span class="pipe-step">STAGE 04</span>
-                            <span class="pipe-status">0 ISSUES</span>
-                        </div>
+                    <article class="pipe-node">
+                        <div class="pipe-head font-mono"><span class="pipe-step">STAGE 04</span><span class="pipe-status">0 ISSUES</span></div>
                         <h3>OWASP &amp; SonarCloud</h3>
-                        <p>Strict zero-<code>unsafe-inline</code> CSP, RBAC policies, SHA-pinned Actions &amp; clean static analysis.</p>
+                        <p>Zero-<code>unsafe-inline</code> CSP, RBAC policies, SHA-pinned CI &amp; clean scans.</p>
                     </article>
-
-                    <article class="pipe-node reveal">
-                        <div class="pipe-head font-mono">
-                            <span class="pipe-step">STAGE 05</span>
-                            <span class="pipe-status">LIVE</span>
-                        </div>
-                        <h3>Azure &amp; Edge DNS</h3>
-                        <p>Production deployment on Microsoft Azure VMs, GitHub Actions, and Cloudflare TLS.</p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <!-- Featured Projects with Visual Architecture Diagrams -->
-        <section id="projects" class="section">
-            <div class="container">
-                <div class="section-eyebrow font-mono">// PRODUCTION &amp; SHIPPED SYSTEMS</div>
-                <h2 class="section-title">3 Projects Across Cloud, Web, Security &amp; Mobile</h2>
-                <p class="section-sub">
-                    Every project solves a real workflow — hosted live on my own infrastructure or built natively for Android.
-                </p>
-
-                <div class="projects-grid">
-                    <!-- 1: Digital Subscription Tracker -->
-                    <article class="card project-card reveal">
-                        <div class="arch-preview font-mono" aria-hidden="true">
-                            <div class="arch-bar"><span>PROD · AZURE VM</span><span class="t-ok">● ONLINE</span></div>
-                            <div class="arch-flow">
-                                <span class="arch-box">Cloudflare</span>
-                                <span class="arch-arrow">&rarr;</span>
-                                <span class="arch-box">Azure VM</span>
-                                <span class="arch-arrow">&rarr;</span>
-                                <span class="arch-box">Laravel</span>
-                            </div>
-                        </div>
-                        <div class="project-top">
-                            <div>
-                                <div class="project-role font-mono">Cloud · DevOps · Web App</div>
-                                <h3 class="project-title">Digital Subscription Tracker</h3>
-                            </div>
-                            <span class="pillar-badge badge-sky">Azure VM</span>
-                        </div>
-                        <p>
-                            Live personal finance web app that tracks recurring subscriptions, monitors monthly spend, and eliminates surprise renewals.
-                        </p>
-                        <ul class="project-list">
-                            <li>Provisioned and operated on a live <strong>Microsoft Azure VM</strong> behind Cloudflare DNS &amp; TLS.</li>
-                            <li>Laravel backend managing recurring billing cycles, renewal tracking, and spend breakdowns.</li>
-                            <li>Hands-on server administration, production routing, and database persistence.</li>
-                        </ul>
-                        <div class="tags">
-                            <span class="tag">Laravel</span>
-                            <span class="tag">PHP</span>
-                            <span class="tag">Azure VM</span>
-                            <span class="tag">Cloudflare</span>
-                            <span class="tag">Linux Ops</span>
-                        </div>
-                        <div class="project-actions">
-                            <a href="https://mysubshield.me" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Live App &nearr;</a>
-                            <a href="https://github.com/osman-builds/digital-subscription-tracker" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
-                        </div>
-                    </article>
-
-                    <!-- 2: Ember & Brew -->
-                    <article class="card project-card reveal">
-                        <div class="arch-preview font-mono" aria-hidden="true">
-                            <div class="arch-bar"><span>CI/CD · OWASP · PWA</span><span class="t-ok">● 23/23 PASS</span></div>
-                            <div class="arch-flow">
-                                <span class="arch-box">PWA</span>
-                                <span class="arch-arrow">&rarr;</span>
-                                <span class="arch-box">Strict CSP</span>
-                                <span class="arch-arrow">&rarr;</span>
-                                <span class="arch-box">Laravel 13</span>
-                            </div>
-                        </div>
-                        <div class="project-top">
-                            <div>
-                                <div class="project-role font-mono">Full-Stack · CI/CD · AppSec</div>
-                                <h3 class="project-title">Ember &amp; Brew Platform</h3>
-                            </div>
-                            <span class="pillar-badge badge-amber">Installable PWA</span>
-                        </div>
-                        <p>
-                            Specialty café ordering storefront, Cashier POS, live Kitchen Kanban board, and store analytics with offline mobile PWA installation.
-                        </p>
-                        <ul class="project-list">
-                            <li>Laravel 13 + MySQL with many-to-many order pivots, RBAC Policies/Gates &amp; 23 PHPUnit tests (260 assertions).</li>
-                            <li>Zero-<code>unsafe-inline</code> CSP, OWASP headers, rate-limited checkout, PII masking &amp; SHA-pinned Actions.</li>
-                            <li>Clean SonarCloud scan + Playwright mobile/offline Service Worker E2E verification.</li>
-                        </ul>
-                        <div class="tags">
-                            <span class="tag">Laravel 13</span>
-                            <span class="tag">PWA</span>
-                            <span class="tag">PHPUnit</span>
-                            <span class="tag">Playwright</span>
-                            <span class="tag">SonarCloud</span>
-                        </div>
-                        <div class="project-actions">
-                            <a href="https://cafe.mysubshield.me" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Live App &nearr;</a>
-                            <a href="https://github.com/osman-builds/cafe-order-app" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
-                        </div>
-                    </article>
-
-                    <!-- 3: ByteShield -->
-                    <article class="card project-card reveal">
-                        <div class="arch-preview font-mono" aria-hidden="true">
-                            <div class="arch-bar"><span>ANDROID · .NET MAUI</span><span class="t-ok">● ENCRYPTED</span></div>
-                            <div class="arch-flow">
-                                <span class="arch-box">Biometric</span>
-                                <span class="arch-arrow">&rarr;</span>
-                                <span class="arch-box">.NET MAUI</span>
-                                <span class="arch-arrow">&rarr;</span>
-                                <span class="arch-box">Vault</span>
-                            </div>
-                        </div>
-                        <div class="project-top">
-                            <div>
-                                <div class="project-role font-mono">Android · Privacy · Security</div>
-                                <h3 class="project-title">ByteShield</h3>
-                            </div>
-                            <span class="pillar-badge badge-emerald">Privacy-First</span>
-                        </div>
-                        <p>
-                            Native Android security application built with .NET MAUI to safeguard digital identity using local-first encrypted storage.
-                        </p>
-                        <ul class="project-list">
-                            <li>Local-first encrypted storage architecture keeping sensitive user data off third-party clouds.</li>
-                            <li>Biometric authentication flow designed for fast yet hardened mobile access protection.</li>
-                            <li>Engineered in C# with strict data-hygiene and privacy-by-design patterns.</li>
-                        </ul>
-                        <div class="tags">
-                            <span class="tag">C#</span>
-                            <span class="tag">.NET MAUI</span>
-                            <span class="tag">Android</span>
-                            <span class="tag">Encryption</span>
-                            <span class="tag">Biometrics</span>
-                        </div>
-                        <div class="project-actions single">
-                            <a href="https://github.com/osman-builds/ByteShield" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Inspect Source on GitHub &nearr;</a>
-                        </div>
+                    <article class="pipe-node">
+                        <div class="pipe-head font-mono"><span class="pipe-step">STAGE 05</span><span class="pipe-status">LIVE</span></div>
+                        <h3>Azure &amp; Edge TLS</h3>
+                        <p>Real production hosting on Azure VMs, GitHub Actions &amp; Cloudflare.</p>
                     </article>
                 </div>
             </div>
@@ -300,12 +250,12 @@
         <section id="capabilities" class="section">
             <div class="container">
                 <div class="section-eyebrow font-mono">// ENGINEERING TOOLBOX</div>
-                <h2 class="section-title">What I Bring to an Engineering Team</h2>
+                <h2 class="section-title">DevOps, Cloud, Security &amp; Full-Stack Skills</h2>
                 <div class="two-col-grid">
-                    <article class="card reveal">
-                        <span class="pillar-badge badge-sky">DevOps, Cloud &amp; Automation</span>
+                    <article class="card">
+                        <span class="pillar-badge badge-sky">DevOps, Cloud &amp; AI Automation</span>
                         <h3>Infrastructure, CI/CD &amp; Quality Gates</h3>
-                        <p>Hands-on Linux VM deployment, DNS/TLS setup, reproducible CI pipelines, and automated verification.</p>
+                        <p>Real Linux VM hosting, custom domain TLS, automated tests, and AI-accelerated delivery.</p>
                         <div class="tags">
                             <span class="tag">Microsoft Azure VM</span>
                             <span class="tag">Cloudflare DNS &amp; TLS</span>
@@ -317,33 +267,33 @@
                         </div>
                     </article>
 
-                    <article class="card reveal">
-                        <span class="pillar-badge badge-emerald">Full-Stack, Mobile &amp; AppSec</span>
-                        <h3>Web Apps, Android &amp; OWASP Security</h3>
-                        <p>Building user-facing products with real access control, strict browser security, and clean data architecture.</p>
+                    <article class="card">
+                        <span class="pillar-badge badge-emerald">Web, Mobile &amp; AppSec</span>
+                        <h3>Full-Stack Systems &amp; OWASP Security</h3>
+                        <p>Shipping interactive apps with strict browser security, RBAC, and local-first encryption.</p>
                         <div class="tags">
                             <span class="tag">PHP / Laravel 13</span>
                             <span class="tag">C# / .NET MAUI</span>
                             <span class="tag">JavaScript (ES6+)</span>
+                            <span class="tag">Canvas 2D &amp; PWAs</span>
                             <span class="tag">MySQL / SQL</span>
                             <span class="tag">Tailwind CSS</span>
-                            <span class="tag">PWA &amp; Service Workers</span>
-                            <span class="tag">OWASP Top 10 &amp; Strict CSP</span>
+                            <span class="tag">OWASP &amp; Strict CSP</span>
                         </div>
                     </article>
                 </div>
             </div>
         </section>
 
-        <!-- Internship Availability & Direct Contact -->
+        <!-- Internship Availability CTA -->
         <section id="contact" class="section">
             <div class="container">
-                <div class="cta-banner reveal">
+                <div class="cta-banner">
                     <div>
                         <div class="section-eyebrow font-mono">// INTERNSHIP AVAILABILITY</div>
                         <h2>Seeking a 12-Week Internship · May – August 2027</h2>
                         <p>
-                            Final-year <strong>Software Engineering</strong> student at <strong>UNITEN</strong> (1 semester left). Ready to contribute immediately across <strong>DevOps, Full-Stack Web Apps, CI/CD, Security, or AI-Native Engineering</strong> teams.
+                            Final-year <strong>Software Engineering</strong> student at <strong>UNITEN</strong> (1 semester left). Let's talk if your team needs a builder across <strong>DevOps, Cloud, Full-Stack Web Apps, AppSec, or AI-Native Engineering</strong>.
                         </p>
                     </div>
                     <div class="cta-actions">
@@ -368,6 +318,6 @@
         </div>
     </footer>
 
-    <script src="./app.js?v=2"></script>
+    <script src="./app.js?v=3"></script>
 </body>
 </html>
