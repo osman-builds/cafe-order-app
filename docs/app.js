@@ -2423,6 +2423,7 @@
             if (choice?.outcome === 'accepted') {
                 pwaState.deferredPrompt = null;
                 updatePwaInstallBanner();
+                toast('Installing Ember & Brew... Check your home screen or app drawer in a few seconds!', 'info');
             }
             return;
         }
