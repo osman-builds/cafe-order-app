@@ -1,17 +1,19 @@
 // Ember & Brew — Offline-Ready PWA Service Worker
-const CACHE_NAME = 'ember-brew-pwa-v1';
+const CACHE_NAME = 'ember-brew-pwa-v2';
 const APP_SHELL = [
-    './',
-    './index.html',
-    './tailwind.css?v=8',
-    './styles.css?v=8',
-    './data.js?v=8',
-    './app.js?v=8',
-    './manifest.webmanifest',
-    './favicon.svg',
-    './icons/icon-192.png',
-    './icons/icon-512.png',
-    './icons/apple-touch-icon.png'
+    '/',
+    '/index.html',
+    '/tailwind.css?v=9',
+    '/styles.css?v=9',
+    '/data.js?v=9',
+    '/app.js?v=9',
+    '/manifest.webmanifest?v=2',
+    '/favicon.svg',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
+    '/icons/icon-maskable-192.png',
+    '/icons/icon-maskable-512.png',
+    '/icons/apple-touch-icon.png'
 ];
 
 globalThis.addEventListener('install', (event) => {
@@ -44,7 +46,7 @@ async function networkFirst(request) {
         const cached = await cache.match(request);
         if (cached) return cached;
         if (request.mode === 'navigate') {
-            return cache.match('./index.html');
+            return cache.match('/index.html');
         }
         return new Response('Offline', { status: 503, statusText: 'Offline' });
     }
