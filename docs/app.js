@@ -328,17 +328,17 @@
                     customerId: null
                 };
                 state.view = 'pos';
-                toast(`Signed in as ${state.session.name} (Cashier Role — POS & Kitchen).`, 'info');
+                toast(`Signed in as ${state.session.name}.`, 'info');
             } else if (role === 'admin') {
                 state.session = {
                     role: 'admin',
-                    name: customName.trim() || 'Shop Admin',
+                    name: customName.trim() || 'Store Manager',
                     email: 'admin@emberandbrew.com',
                     phone: '',
                     customerId: null
                 };
                 state.view = 'admin';
-                toast(`Signed in as ${state.session.name} (Admin Role — Full Access).`, 'info');
+                toast(`Signed in as ${state.session.name}.`, 'info');
             }
             saveSession();
             this.closeAuthModal();
@@ -363,7 +363,7 @@
         setView(view) {
             this.toggleMobileMenu(false);
             if (!canAccessView(state.session.role, view)) {
-                toast('403 Forbidden: Sign in with Staff or Admin role to access that area.', 'error');
+                toast('Please sign in to access this page.', 'error');
                 this.openAuthModal('staff');
                 return;
             }
@@ -698,7 +698,7 @@
 
         // ---------------- ADMIN CRUD (Admin Role Enforced) ----------------
         adjustStock(productId, delta) {
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             const p = getProduct(productId);
             if (!p) return;
             p.stock = Math.max(0, Number(p.stock) + delta);
@@ -706,7 +706,7 @@
             renderMain();
         },
         openProductModal(productId = null) {
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             state.editingProduct = productId ? structuredClone(getProduct(productId)) : {
                 id: null,
                 name: '',
@@ -722,7 +722,7 @@
         },
         saveProductForm(e) {
             e.preventDefault();
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             const f = e.target;
             const name = f.name.value.trim();
             const price = Number.parseFloat(f.price.value);
@@ -762,7 +762,7 @@
             renderAll();
         },
         deleteProduct(id) {
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             const p = getProduct(id);
             if (!p || !confirm(`Delete product "${p.name}"?`)) return;
             state.db.products = state.db.products.filter(x => x.id !== id);
@@ -771,7 +771,7 @@
             toast(`Deleted "${p.name}".`, 'info');
         },
         openCategoryModal(catId = null) {
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             state.editingCategory = catId
                 ? structuredClone(getCategory(catId))
                 : { id: null, name: '', description: '' };
@@ -779,7 +779,7 @@
         },
         saveCategoryForm(e) {
             e.preventDefault();
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             const f = e.target;
             const name = f.name.value.trim();
             const description = f.description.value.trim();
@@ -798,7 +798,7 @@
             renderAll();
         },
         deleteCategory(id) {
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             const c = getCategory(id);
             if (!confirm(`Delete category "${c.name}" and its products?`)) return;
             state.db.categories = state.db.categories.filter(x => x.id !== id);
@@ -838,7 +838,7 @@
             renderAll();
         },
         deleteCustomer(id) {
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             const c = getCustomer(id);
             if (!confirm(`Delete customer "${c.name}" and their orders?`)) return;
             state.db.customers = state.db.customers.filter(x => x.id !== id);
@@ -848,7 +848,7 @@
             toast(`Customer "${c.name}" removed.`, 'info');
         },
         deleteOrder(id) {
-            if (state.session.role !== 'admin') return toast('Admin clearance required.', 'error');
+            if (state.session.role !== 'admin') return toast('You do not have permission for this action.', 'error');
             const o = state.db.orders.find(x => x.id === id);
             if (!o || !confirm(`Delete order ${o.order_no}?`)) return;
             state.db.orders = state.db.orders.filter(x => x.id !== id);
@@ -979,7 +979,7 @@
                             Your Name / Sign In
                         </button>
                         <button type="button" onclick="EB.openAuthModal('staff')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-center transition">
-                            Staff / Admin Portal
+                            Staff Sign In
                         </button>
                     ` : `
                         <div class="flex items-center gap-2 min-w-0">
@@ -1002,20 +1002,20 @@
             <div class="p-6 space-y-5">
                 <div class="flex items-start justify-between">
                     <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Ember &amp; Brew Access</span>
-                        <h3 class="font-serif-display text-2xl font-bold">Role &amp; Profile Portal</h3>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Ember &amp; Brew</span>
+                        <h3 class="font-serif-display text-2xl font-bold">Sign In</h3>
                     </div>
-                    <button type="button" aria-label="Close portal" onclick="EB.closeAuthModal()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
+                    <button type="button" aria-label="Close sign in" onclick="EB.closeAuthModal()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-stone-100 dark:bg-stone-800">
                     <button type="button" onclick="EB.setAuthModalTab('customer')"
                         class="py-2 rounded-xl text-xs font-bold transition ${isCustTab ? 'bg-amber-600 text-white shadow' : 'text-stone-600 dark:text-stone-300'}">
-                        Customer Ordering
+                        Customer
                     </button>
                     <button type="button" onclick="EB.setAuthModalTab('staff')"
                         class="py-2 rounded-xl text-xs font-bold transition ${isCustTab ? 'text-stone-600 dark:text-stone-300' : 'bg-stone-900 dark:bg-amber-600 text-white shadow'}">
-                        Staff &amp; Admin (RBAC)
+                        Staff Sign In
                     </button>
                 </div>
 
@@ -1054,34 +1054,34 @@
                 ` : `
                 <div class="space-y-4">
                     <p class="text-xs text-stone-500 dark:text-stone-400">
-                        Test Role-Based Access Control (RBAC): <strong>Cashier</strong> operates POS &amp; Kitchen only, while <strong>Admin</strong> unlocks Executive Analytics &amp; full Catalog CRUD.
+                        Sign in to your team workspace.
                     </p>
                     <form onsubmit="EB.submitStaffLogin(event)" class="space-y-3 text-xs sm:text-sm">
                         <div>
-                            <label for="staffNameInput" class="block text-xs font-semibold mb-1">Staff Display Name (optional)</label>
+                            <label for="staffNameInput" class="block text-xs font-semibold mb-1">Display Name (optional)</label>
                             <input id="staffNameInput" name="staff_name" type="text"
-                                   placeholder="Leave blank or enter your own name"
+                                   placeholder="Enter your name"
                                    class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         </div>
                         <div>
-                            <label for="staffRoleSelect" class="block text-xs font-semibold mb-1">Select Workspace Role</label>
+                            <label for="staffRoleSelect" class="block text-xs font-semibold mb-1">Department</label>
                             <select id="staffRoleSelect" name="staff_role" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                <option value="cashier">Cashier — POS Register &amp; Kitchen Board (Admin Blocked)</option>
-                                <option value="admin">Admin — Full Studio Analytics, Menu CRUD &amp; All Modules</option>
+                                <option value="cashier">Cashier</option>
+                                <option value="admin">Store Manager</option>
                             </select>
                         </div>
                         <button type="submit" class="w-full py-3 rounded-2xl bg-stone-900 dark:bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow transition">
-                            Enter Selected Staff Workspace &rarr;
+                            Continue &rarr;
                         </button>
                     </form>
                     <div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-200 dark:border-stone-800">
                         <button type="button" onclick="EB.signInRole('cashier')" class="p-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 text-left hover:bg-sky-500/20 transition">
-                            <div class="text-xs font-bold text-sky-600 dark:text-sky-400">Quick Cashier</div>
-                            <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">POS &amp; Kitchen only</div>
+                            <div class="text-xs font-bold text-sky-600 dark:text-sky-400">Cashier</div>
+                            <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Counter &amp; Bar</div>
                         </button>
                         <button type="button" onclick="EB.signInRole('admin')" class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-left hover:bg-amber-500/20 transition">
-                            <div class="text-xs font-bold text-amber-600 dark:text-amber-400">Quick Admin</div>
-                            <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Full Studio access</div>
+                            <div class="text-xs font-bold text-amber-600 dark:text-amber-400">Store Manager</div>
+                            <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Operations</div>
                         </button>
                     </div>
                 </div>
@@ -1276,8 +1276,8 @@
             <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-start gap-4">
                 <div class="w-11 h-11 rounded-2xl bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 flex items-center justify-center font-bold text-lg shrink-0">03</div>
                 <div>
-                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Role-Based Kitchen Flow</h3>
-                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Orders route straight to Cashier &amp; Kitchen staff portals with real-time status tracking.</p>
+                    <h3 class="font-bold text-stone-900 dark:text-stone-100">Live Order Tracking</h3>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Follow every cup in real time from our espresso bar straight to counter pickup.</p>
                 </div>
             </div>
         </section>
@@ -1325,13 +1325,12 @@
         return `
         <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Live Customer Tracking</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Order Tracking</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">${heading}</h2>
-                <p class="text-xs sm:text-sm text-stone-500 mt-1">Track your order as Cashier &amp; Kitchen staff prepare it.</p>
+                <p class="text-xs sm:text-sm text-stone-500 mt-1">Follow your order status in real time.</p>
             </div>
-            <div class="grid grid-cols-2 sm:flex gap-2">
-                <button type="button" onclick="EB.setView('storefront')" class="px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white text-center">+ New Order</button>
-                <button type="button" onclick="EB.openAuthModal('staff')" class="px-4 py-2.5 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 text-center">Staff Portal</button>
+            <div class="flex">
+                <button type="button" onclick="EB.setView('storefront')" class="w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white text-center">+ New Order</button>
             </div>
         </div>
 
@@ -1757,7 +1756,7 @@
         return `
         <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Admin Clearance · Executive Analytics</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Store Management · Overview</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Admin Studio &amp; Analytics</h2>
             </div>
             <button type="button" onclick="EB.resetDemo()" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">
@@ -2085,7 +2084,7 @@
         if (currentIdx === lastIdx) {
             return `<span class="text-emerald-600">Served ✓</span>`;
         }
-        return `<button type="button" onclick="EB.closeReceipt(); EB.openAuthModal('staff');" class="text-[11px] text-amber-600 underline shrink-0">Staff Portal &rarr;</button>`;
+        return `<span class="text-[11px] text-stone-500 shrink-0">In Progress</span>`;
     }
 
     function renderReceiptModal(order) {
