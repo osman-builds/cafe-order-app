@@ -9,26 +9,26 @@ class ProductPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->exists;
     }
 
     public function view(User $user, Product $product): bool
     {
-        return true;
+        return $user->exists && $product->exists;
     }
 
     public function create(User $user): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin();
     }
 
     public function update(User $user, Product $product): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin() && $product->exists;
     }
 
     public function delete(User $user, Product $product): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin() && $product->exists;
     }
 }

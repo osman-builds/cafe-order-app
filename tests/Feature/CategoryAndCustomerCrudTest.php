@@ -13,6 +13,11 @@ class CategoryAndCustomerCrudTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const ROUTE_CATEGORIES = '/categories';
+    private const ROUTE_CUSTOMERS = '/customers';
+    private const CATEGORY_FRAPPES = 'Signature Frappes';
+    private const CUSTOMER_EMAIL = 'elena.rossi@example.com';
+
     private User $admin;
 
     protected function setUp(): void
@@ -26,47 +31,47 @@ class CategoryAndCustomerCrudTest extends TestCase
     {
         // Validation on empty form
         $this->actingAs($this->admin)
-            ->post('/categories', [])
+            ->post(self::ROUTE_CATEGORIES, [])
             ->assertSessionHasErrors(['name', 'description']);
 
         // Create
         $this->actingAs($this->admin)
-            ->post('/categories', [
-                'name' => 'Signature Frappes',
+            ->post(self::ROUTE_CATEGORIES, [
+                'name' => self::CATEGORY_FRAPPES,
                 'description' => 'Blended ice beverages with whipped cream.',
             ])
-            ->assertRedirect('/categories')
+            ->assertRedirect(self::ROUTE_CATEGORIES)
             ->assertSessionHas('success');
 
-        $category = Category::where('name', 'Signature Frappes')->firstOrFail();
+        $category = Category::where('name', self::CATEGORY_FRAPPES)->firstOrFail();
 
         // Duplicate name rejected
         $this->actingAs($this->admin)
-            ->post('/categories', [
-                'name' => 'Signature Frappes',
+            ->post(self::ROUTE_CATEGORIES, [
+                'name' => self::CATEGORY_FRAPPES,
                 'description' => 'Duplicate test.',
             ])
             ->assertSessionHasErrors('name');
 
         // Show & Edit
-        $this->actingAs($this->admin)->get("/categories/{$category->id}")->assertStatus(200);
-        $this->actingAs($this->admin)->get("/categories/{$category->id}/edit")->assertStatus(200);
+        $this->actingAs($this->admin)->get(self::ROUTE_CATEGORIES."/{$category->id}")->assertStatus(200);
+        $this->actingAs($this->admin)->get(self::ROUTE_CATEGORIES."/{$category->id}/edit")->assertStatus(200);
 
         // Update
         $this->actingAs($this->admin)
-            ->put("/categories/{$category->id}", [
+            ->put(self::ROUTE_CATEGORIES."/{$category->id}", [
                 'name' => 'Blended Frappes',
                 'description' => 'Updated blended drinks.',
             ])
-            ->assertRedirect('/categories')
+            ->assertRedirect(self::ROUTE_CATEGORIES)
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('categories', ['id' => $category->id, 'name' => 'Blended Frappes']);
 
         // Delete
         $this->actingAs($this->admin)
-            ->delete("/categories/{$category->id}")
-            ->assertRedirect('/categories')
+            ->delete(self::ROUTE_CATEGORIES."/{$category->id}")
+            ->assertRedirect(self::ROUTE_CATEGORIES)
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('categories', ['id' => $category->id]);
@@ -76,7 +81,7 @@ class CategoryAndCustomerCrudTest extends TestCase
     {
         // Validation on empty / invalid email
         $this->actingAs($this->admin)
-            ->post('/customers', [
+            ->post(self::ROUTE_CUSTOMERS, [
                 'name' => '',
                 'email' => 'not-an-email',
                 'phone' => '',
@@ -85,45 +90,45 @@ class CategoryAndCustomerCrudTest extends TestCase
 
         // Create
         $this->actingAs($this->admin)
-            ->post('/customers', [
+            ->post(self::ROUTE_CUSTOMERS, [
                 'name' => 'Elena Rossi',
-                'email' => 'elena.rossi@example.com',
-                'phone' => '+60 19-111 2233',
+                'email' => self::CUSTOMER_EMAIL,
+                'phone' => '+1 (555) 111-2233',
             ])
-            ->assertRedirect('/customers')
+            ->assertRedirect(self::ROUTE_CUSTOMERS)
             ->assertSessionHas('success');
 
-        $customer = Customer::where('email', 'elena.rossi@example.com')->firstOrFail();
+        $customer = Customer::where('email', self::CUSTOMER_EMAIL)->firstOrFail();
 
         // Duplicate email rejected
         $this->actingAs($this->admin)
-            ->post('/customers', [
+            ->post(self::ROUTE_CUSTOMERS, [
                 'name' => 'Duplicate Elena',
-                'email' => 'elena.rossi@example.com',
-                'phone' => '+60 19-111 2234',
+                'email' => self::CUSTOMER_EMAIL,
+                'phone' => '+1 (555) 111-2234',
             ])
             ->assertSessionHasErrors('email');
 
         // Show & Edit
-        $this->actingAs($this->admin)->get("/customers/{$customer->id}")->assertStatus(200);
-        $this->actingAs($this->admin)->get("/customers/{$customer->id}/edit")->assertStatus(200);
+        $this->actingAs($this->admin)->get(self::ROUTE_CUSTOMERS."/{$customer->id}")->assertStatus(200);
+        $this->actingAs($this->admin)->get(self::ROUTE_CUSTOMERS."/{$customer->id}/edit")->assertStatus(200);
 
         // Update
         $this->actingAs($this->admin)
-            ->put("/customers/{$customer->id}", [
+            ->put(self::ROUTE_CUSTOMERS."/{$customer->id}", [
                 'name' => 'Elena M. Rossi',
-                'email' => 'elena.rossi@example.com',
-                'phone' => '+60 19-999 8877',
+                'email' => self::CUSTOMER_EMAIL,
+                'phone' => '+1 (555) 999-8877',
             ])
-            ->assertRedirect('/customers')
+            ->assertRedirect(self::ROUTE_CUSTOMERS)
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('customers', ['id' => $customer->id, 'name' => 'Elena M. Rossi']);
 
         // Delete
         $this->actingAs($this->admin)
-            ->delete("/customers/{$customer->id}")
-            ->assertRedirect('/customers')
+            ->delete(self::ROUTE_CUSTOMERS."/{$customer->id}")
+            ->assertRedirect(self::ROUTE_CUSTOMERS)
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('customers', ['id' => $customer->id]);

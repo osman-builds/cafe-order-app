@@ -6,7 +6,7 @@
 
     globalThis.addEventListener('error', function (event) {
         const target = event.target;
-        if (target && target.tagName === 'IMG' && target.src !== FALLBACK_IMG) {
+        if (target?.tagName === 'IMG' && target.src !== FALLBACK_IMG) {
             target.src = FALLBACK_IMG;
         }
     }, true);
@@ -928,28 +928,29 @@
                 const badgeHtml = item.badge > 0
                     ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none bg-emerald-500 text-stone-950 font-bold">${item.badge}</span>`
                     : '';
-                return `<button type="button" onclick="EB.setView('${item.id}')" class="${cls}"><span>${esc(item.label)}</span>${badgeHtml}</button>`;
+                return `<button type="button" data-click="setView" data-arg="${item.id}" class="${cls}"><span>${esc(item.label)}</span>${badgeHtml}</button>`;
             }).join('');
         }
 
         const roleBadgeCls = getRoleBadgeClass(role);
+        const authTabForRole = isStaff(role) ? 'staff' : 'customer';
 
         const desktopAuth = document.getElementById('desktopAuthControls');
         if (desktopAuth) {
             if (role === 'guest') {
                 desktopAuth.innerHTML = `
-                    <button type="button" onclick="EB.openAuthModal('customer')"
+                    <button type="button" data-click="openAuthModal" data-arg="customer"
                             class="h-9 px-3.5 rounded-full text-xs font-semibold border border-white/20 hover:bg-white/10 transition whitespace-nowrap">
                         Sign In
                     </button>`;
             } else {
                 desktopAuth.innerHTML = `
-                    <button type="button" onclick="EB.openAuthModal('${isStaff(role) ? 'staff' : 'customer'}')"
+                    <button type="button" data-click="openAuthModal" data-arg="${authTabForRole}"
                             class="h-9 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap">
                         <span class="max-w-[110px] truncate">${esc(state.session.name)}</span>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${roleBadgeCls}">${esc(role)}</span>
                     </button>
-                    <button type="button" onclick="EB.signOut()"
+                    <button type="button" data-click="signOut"
                             class="h-9 px-3 rounded-full text-xs font-semibold border border-white/15 text-stone-300 hover:text-white hover:bg-white/10 transition whitespace-nowrap">
                         Sign Out
                     </button>`;
@@ -968,17 +969,17 @@
                         const badgeHtml = item.badge > 0
                             ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none bg-emerald-500 text-stone-950 font-bold">${item.badge}</span>`
                             : '';
-                        return `<button type="button" onclick="EB.setView('${item.id}')" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition ${cls}">
+                        return `<button type="button" data-click="setView" data-arg="${item.id}" class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition ${cls}">
                             <span>${esc(item.label)}</span>${badgeHtml}
                         </button>`;
                     }).join('')}
                 </div>
                 <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
                     ${role === 'guest' ? `
-                        <button type="button" onclick="EB.openAuthModal('customer')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white text-center transition">
+                        <button type="button" data-click="openAuthModal" data-arg="customer" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white text-center transition">
                             Your Name / Sign In
                         </button>
-                        <button type="button" onclick="EB.openAuthModal('staff')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-center transition">
+                        <button type="button" data-click="openAuthModal" data-arg="staff" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-center transition">
                             Staff Sign In
                         </button>
                     ` : `
@@ -987,8 +988,8 @@
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${roleBadgeCls}">${esc(role)}</span>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <button type="button" onclick="EB.openAuthModal('staff')" class="py-1.5 px-3 rounded-xl text-xs font-semibold bg-white/10 text-amber-300">Switch</button>
-                            <button type="button" onclick="EB.signOut()" class="py-1.5 px-3 rounded-xl text-xs font-semibold border border-white/20 text-stone-200">Sign Out</button>
+                            <button type="button" data-click="openAuthModal" data-arg="staff" class="py-1.5 px-3 rounded-xl text-xs font-semibold bg-white/10 text-amber-300">Switch</button>
+                            <button type="button" data-click="signOut" class="py-1.5 px-3 rounded-xl text-xs font-semibold border border-white/20 text-stone-200">Sign Out</button>
                         </div>
                     `}
                 </div>`;
@@ -998,6 +999,11 @@
     // ---------------- RBAC SIGN IN & VISITOR NAME MODAL ----------------
     function renderAuthModal() {
         const isCustTab = state.authModalTab === 'customer';
+        const isCustomerSession = state.session.role === 'customer';
+        const custName = isCustomerSession ? state.session.name : '';
+        const custEmail = isCustomerSession ? state.session.email : '';
+        const custPhone = isCustomerSession ? state.session.phone : '';
+
         document.getElementById('authModalBody').innerHTML = `
             <div class="p-6 space-y-5">
                 <div class="flex items-start justify-between">
@@ -1005,29 +1011,29 @@
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Ember &amp; Brew</span>
                         <h3 class="font-serif-display text-2xl font-bold">Sign In</h3>
                     </div>
-                    <button type="button" aria-label="Close sign in" onclick="EB.closeAuthModal()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
+                    <button type="button" aria-label="Close sign in" data-click="closeAuthModal" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-stone-100 dark:bg-stone-800">
-                    <button type="button" onclick="EB.setAuthModalTab('customer')"
+                    <button type="button" data-click="setAuthModalTab" data-arg="customer"
                         class="py-2 rounded-xl text-xs font-bold transition ${isCustTab ? 'bg-amber-600 text-white shadow' : 'text-stone-600 dark:text-stone-300'}">
                         Customer
                     </button>
-                    <button type="button" onclick="EB.setAuthModalTab('staff')"
+                    <button type="button" data-click="setAuthModalTab" data-arg="staff"
                         class="py-2 rounded-xl text-xs font-bold transition ${isCustTab ? 'text-stone-600 dark:text-stone-300' : 'bg-stone-900 dark:bg-amber-600 text-white shadow'}">
                         Staff Sign In
                     </button>
                 </div>
 
                 ${isCustTab ? `
-                <form onsubmit="EB.submitCustomerProfile(event)" class="space-y-3 text-xs sm:text-sm">
+                <form data-submit="submitCustomerProfile" class="space-y-3 text-xs sm:text-sm">
                     <p class="text-xs text-stone-500 dark:text-stone-400">
                         Enter your own name to personalize orders, digital receipts, and live kitchen tracking.
                     </p>
                     <div>
                         <label for="authCustName" class="block text-xs font-semibold mb-1">Your Name <span class="text-red-500">*</span></label>
                         <input id="authCustName" name="name" type="text" required
-                               value="${esc(state.session.role === 'customer' ? state.session.name : '')}"
+                               value="${esc(custName)}"
                                placeholder="e.g. Alex Rivera"
                                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     </div>
@@ -1035,14 +1041,14 @@
                         <div>
                             <label for="authCustEmail" class="block text-xs font-semibold mb-1">Email (optional)</label>
                             <input id="authCustEmail" name="email" type="email"
-                                   value="${esc(state.session.role === 'customer' ? state.session.email : '')}"
+                                   value="${esc(custEmail)}"
                                    placeholder="alex@example.com"
                                    class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         </div>
                         <div>
                             <label for="authCustPhone" class="block text-xs font-semibold mb-1">Phone (optional)</label>
                             <input id="authCustPhone" name="phone" type="text"
-                                   value="${esc(state.session.role === 'customer' ? state.session.phone : '')}"
+                                   value="${esc(custPhone)}"
                                    placeholder="+1 (555) 123-4567"
                                    class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         </div>
@@ -1056,7 +1062,7 @@
                     <p class="text-xs text-stone-500 dark:text-stone-400">
                         Sign in to your team workspace.
                     </p>
-                    <form onsubmit="EB.submitStaffLogin(event)" class="space-y-3 text-xs sm:text-sm">
+                    <form data-submit="submitStaffLogin" class="space-y-3 text-xs sm:text-sm">
                         <div>
                             <label for="staffNameInput" class="block text-xs font-semibold mb-1">Display Name (optional)</label>
                             <input id="staffNameInput" name="staff_name" type="text"
@@ -1075,11 +1081,11 @@
                         </button>
                     </form>
                     <div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-200 dark:border-stone-800">
-                        <button type="button" onclick="EB.signInRole('cashier')" class="p-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 text-left hover:bg-sky-500/20 transition">
+                        <button type="button" data-click="signInRole" data-arg="cashier" class="p-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 text-left hover:bg-sky-500/20 transition">
                             <div class="text-xs font-bold text-sky-600 dark:text-sky-400">Cashier</div>
                             <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Counter &amp; Bar</div>
                         </button>
-                        <button type="button" onclick="EB.signInRole('admin')" class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-left hover:bg-amber-500/20 transition">
+                        <button type="button" data-click="signInRole" data-arg="admin" class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-left hover:bg-amber-500/20 transition">
                             <div class="text-xs font-bold text-amber-600 dark:text-amber-400">Store Manager</div>
                             <div class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Operations</div>
                         </button>
@@ -1130,7 +1136,7 @@
                 : '';
             return `
             <div class="group card-zoom rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 shadow-sm hover:shadow-xl transition duration-300 flex flex-col overflow-hidden">
-                <button type="button" onclick="EB.openCustomizer(${p.id})" class="relative h-52 w-full overflow-hidden bg-stone-200 dark:bg-stone-800 text-left">
+                <button type="button" data-click="openCustomizer" data-arg="${p.id}" class="relative h-52 w-full overflow-hidden bg-stone-200 dark:bg-stone-800 text-left">
                     <img src="${esc(safeImageUrl(p.image_url))}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover">
                     <span class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60"></span>
                     ${p.badge ? `<span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-stone-950/80 text-amber-200 backdrop-blur-md">${esc(p.badge)}</span>` : ''}
@@ -1140,17 +1146,17 @@
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-start justify-between gap-2 mb-1.5">
                         <h3 class="font-bold text-base sm:text-lg text-stone-900 dark:text-stone-100 leading-snug">
-                            <button type="button" onclick="EB.openCustomizer(${p.id})" class="text-left hover:text-amber-600 transition">${esc(p.name)}</button>
+                            <button type="button" data-click="openCustomizer" data-arg="${p.id}" class="text-left hover:text-amber-600 transition">${esc(p.name)}</button>
                         </h3>
                         <span class="font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">${fmtUSD(p.price)}</span>
                     </div>
                     <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 line-clamp-2 flex-1 mb-4">${esc(p.description)}</p>
                     <div class="grid grid-cols-2 gap-2 pt-3 border-t border-stone-100 dark:border-stone-800">
-                        <button type="button" onclick="EB.openCustomizer(${p.id})" ${soldOut ? 'disabled' : ''}
+                        <button type="button" data-click="openCustomizer" data-arg="${p.id}" ${soldOut ? 'disabled' : ''}
                                 class="py-2.5 px-3 rounded-xl text-xs font-semibold border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-amber-600 hover:text-amber-600 transition whitespace-nowrap disabled:opacity-40">
                             Customize
                         </button>
-                        <button type="button" onclick="EB.quickAdd(${p.id})" ${soldOut ? 'disabled' : ''}
+                        <button type="button" data-click="quickAdd" data-arg="${p.id}" ${soldOut ? 'disabled' : ''}
                                 class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-amber-600 text-white hover:bg-amber-600 dark:hover:bg-amber-500 transition whitespace-nowrap disabled:opacity-40">
                             ${soldOut ? 'Sold Out' : '+ Add to Cart'}
                         </button>
@@ -1177,7 +1183,7 @@
             const activeCls = active
                 ? 'bg-stone-900 dark:bg-amber-600 text-white shadow'
                 : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-800 hover:border-amber-500';
-            return `<button type="button" onclick="EB.setStoreCategory('${c.id}')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition ${activeCls}">${esc(c.name)}</button>`;
+            return `<button type="button" data-click="setStoreCategory" data-arg="${c.id}" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition ${activeCls}">${esc(c.name)}</button>`;
         }).join('');
 
         const greeting = state.session.name
@@ -1207,11 +1213,11 @@
                         <a href="#menuExplorer" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm shadow-lg shadow-amber-900/30 transition">
                             Order From Menu &darr;
                         </a>
-                        <button type="button" onclick="EB.openLatestOrderTracker()" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-md border border-white/20 transition">
+                        <button type="button" data-click="openLatestOrderTracker" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-md border border-white/20 transition">
                             Track Active Order
                         </button>
                         ${state.session.role === 'guest' ? `
-                        <button type="button" onclick="EB.openAuthModal('customer')" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-stone-900/70 hover:bg-stone-900 text-amber-300 font-semibold text-sm border border-amber-500/30 transition">
+                        <button type="button" data-click="openAuthModal" data-arg="customer" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-full bg-stone-900/70 hover:bg-stone-900 text-amber-300 font-semibold text-sm border border-amber-500/30 transition">
                             Personalize With Your Name
                         </button>` : ''}
                     </div>
@@ -1293,10 +1299,10 @@
                            aria-label="Search menu items"
                            placeholder="Search espresso, matcha, croissant..."
                            value="${esc(state.storeFilter.search)}"
-                           oninput="EB.setStoreSearch(this.value)"
+                           data-input="setStoreSearch"
                            class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 focus:outline-none focus:border-amber-500 w-full sm:w-64">
                     <select aria-label="Sort menu items"
-                            onchange="EB.setStoreSort(this.value)"
+                            data-change="setStoreSort"
                             class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 focus:outline-none focus:border-amber-500 w-full sm:w-auto">
                         <option value="featured" ${state.storeFilter.sort === 'featured' ? 'selected' : ''}>Sort: Featured</option>
                         <option value="price-asc" ${state.storeFilter.sort === 'price-asc' ? 'selected' : ''}>Price: Low to High</option>
@@ -1330,7 +1336,7 @@
                 <p class="text-xs sm:text-sm text-stone-500 mt-1">Follow your order status in real time.</p>
             </div>
             <div class="flex">
-                <button type="button" onclick="EB.setView('storefront')" class="w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white text-center">+ New Order</button>
+                <button type="button" data-click="setView" data-arg="storefront" class="w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white text-center">+ New Order</button>
             </div>
         </div>
 
@@ -1353,7 +1359,7 @@
                     </ul>
                     <div class="flex items-center justify-between pt-2">
                         <span class="font-bold text-sm">${fmtUSD(totals.grand)}</span>
-                        <button type="button" onclick="EB.openReceipt(${o.id})" class="px-4 py-2 rounded-full text-xs font-semibold bg-stone-900 dark:bg-amber-600 text-white">
+                        <button type="button" data-click="openReceipt" data-arg="${o.id}" class="px-4 py-2 rounded-full text-xs font-semibold bg-stone-900 dark:bg-amber-600 text-white">
                             Track &amp; Receipt
                         </button>
                     </div>
@@ -1361,7 +1367,7 @@
             }).join('') : `
                 <div class="col-span-full py-16 text-center rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                     <p class="font-semibold">No orders placed yet under your name.</p>
-                    <button type="button" onclick="EB.setView('storefront')" class="mt-4 px-5 py-2.5 rounded-full bg-amber-600 text-white text-xs font-semibold">Browse Menu</button>
+                    <button type="button" data-click="setView" data-arg="storefront" class="mt-4 px-5 py-2.5 rounded-full bg-amber-600 text-white text-xs font-semibold">Browse Menu</button>
                 </div>`}
         </div>`;
     }
@@ -1378,7 +1384,7 @@
         }
 
         return items.map(p => `
-            <button type="button" onclick="EB.posAddItem(${p.id})" ${p.stock <= 0 ? 'disabled' : ''}
+            <button type="button" data-click="posAddItem" data-arg="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}
                 class="text-left group rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-3 hover:border-amber-500 hover:shadow-md transition flex flex-col disabled:opacity-40">
                 <div class="relative h-28 w-full rounded-xl overflow-hidden mb-2.5 bg-stone-100 dark:bg-stone-800">
                     <img src="${esc(safeImageUrl(p.image_url))}" alt="${esc(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
@@ -1410,16 +1416,16 @@
                     <h3 class="font-bold text-lg text-stone-900 dark:text-stone-100">Register Ticket</h3>
                     <p class="text-xs text-stone-500">Next ID: ${nextOrderNo()}</p>
                 </div>
-                <button type="button" onclick="EB.posClearTicket()" class="text-xs font-semibold text-red-600 hover:underline">Clear</button>
+                <button type="button" data-click="posClearTicket" class="text-xs font-semibold text-red-600 hover:underline">Clear</button>
             </div>
 
             <div class="space-y-2.5 my-3">
                 <div class="flex gap-2">
-                    <select aria-label="Select customer" onchange="EB.posSetField('customerId', this.value)"
+                    <select aria-label="Select customer" data-change="posSetField" data-arg="customerId"
                             class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs sm:text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         ${state.db.customers.map(c => `<option value="${c.id}" ${Number(state.posTicket.customerId) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`).join('')}
                     </select>
-                    <button type="button" onclick="EB.openCustomerModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500 shrink-0 whitespace-nowrap">+ Guest</button>
+                    <button type="button" data-click="openCustomerModal" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500 shrink-0 whitespace-nowrap">+ Guest</button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -1427,7 +1433,7 @@
                         const cls = state.posTicket.type === t
                             ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent'
                             : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300';
-                        return `<button type="button" onclick="EB.posSetField('type', '${t}')" class="py-2 rounded-xl text-xs font-semibold border transition ${cls}">${t}</button>`;
+                        return `<button type="button" data-click="posSetField" data-arg="type" data-arg2="${t}" class="py-2 rounded-xl text-xs font-semibold border transition ${cls}">${t}</button>`;
                     }).join('')}
                 </div>
             </div>
@@ -1442,9 +1448,9 @@
                             <div class="text-[11px] text-stone-500">${fmtUSD(item.unit_price)} each</div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="EB.posStepQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">-</button>
+                            <button type="button" data-click="posStepQty" data-arg="${idx}" data-arg2="-1" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">-</button>
                             <span class="w-5 text-center text-xs font-bold">${item.quantity}</span>
-                            <button type="button" onclick="EB.posStepQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">+</button>
+                            <button type="button" data-click="posStepQty" data-arg="${idx}" data-arg2="1" class="w-6 h-6 rounded-lg bg-stone-200 dark:bg-stone-700 text-xs font-bold">+</button>
                         </div>
                         <div class="text-xs font-bold w-16 text-right">${fmtUSD(item.unit_price * item.quantity)}</div>
                     </div>`;
@@ -1454,7 +1460,7 @@
             <div class="pt-3 space-y-2 text-xs">
                 <label class="flex items-center justify-between cursor-pointer">
                     <span class="text-stone-600 dark:text-stone-300 font-medium">Apply 10% Staff / Member Discount</span>
-                    <input type="checkbox" ${state.posTicket.staffDiscount ? 'checked' : ''} onchange="EB.posSetField('staffDiscount', this.checked)" class="rounded accent-amber-600">
+                    <input type="checkbox" ${state.posTicket.staffDiscount ? 'checked' : ''} data-change="posSetField" data-arg="staffDiscount" data-bool="1" class="rounded accent-amber-600">
                 </label>
                 <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtUSD(subtotal)}</span></div>
                 ${discount > 0 ? `<div class="flex justify-between text-emerald-600"><span>Discount (10%)</span><span>- ${fmtUSD(discount)}</span></div>` : ''}
@@ -1468,19 +1474,19 @@
                         const cls = state.posTicket.payment === pm
                             ? 'bg-amber-600 text-white border-amber-600'
                             : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300';
-                        return `<button type="button" onclick="EB.posSetField('payment', '${pm}')" class="py-2 rounded-xl text-[11px] font-semibold border ${cls}">${pm}</button>`;
+                        return `<button type="button" data-click="posSetField" data-arg="payment" data-arg2="${pm}" class="py-2 rounded-xl text-[11px] font-semibold border ${cls}">${pm}</button>`;
                     }).join('')}
                 </div>
 
                 ${state.posTicket.payment === 'Cash' ? `
                 <div class="flex items-center justify-between gap-2 pt-1">
                     <input type="number" step="0.50" aria-label="Cash tendered in USD" placeholder="Cash tendered ($)" value="${esc(state.posTicket.cashTendered)}"
-                           oninput="EB.posSetField('cashTendered', this.value)"
+                           data-input="posSetField" data-arg="cashTendered"
                            class="w-1/2 px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs">
                     <span class="text-xs font-semibold text-emerald-600">Change: ${fmtUSD(changeDue)}</span>
                 </div>` : ''}
 
-                <button type="button" onclick="EB.posChargeOrder()"
+                <button type="button" data-click="posChargeOrder"
                     class="w-full mt-2 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-900/20 transition">
                     Charge ${fmtUSD(grand)} &amp; Send to Kitchen
                 </button>
@@ -1501,7 +1507,7 @@
             const cls = String(state.posFilter.category) === String(c.id)
                 ? 'bg-stone-900 dark:bg-amber-600 text-white'
                 : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300';
-            return `<button type="button" onclick="EB.setPosCategory('${c.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${cls}">${esc(c.name)}</button>`;
+            return `<button type="button" data-click="setPosCategory" data-arg="${c.id}" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${cls}">${esc(c.name)}</button>`;
         }).join('');
 
         return `
@@ -1511,7 +1517,7 @@
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Cashier POS Terminal</h2>
             </div>
             <input type="search" aria-label="Quick filter POS items" placeholder="Quick filter item..." value="${esc(state.posFilter.search)}"
-                   oninput="EB.setPosSearch(this.value)"
+                   data-input="setPosSearch"
                    class="px-4 py-2.5 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 w-full sm:w-64">
         </div>
 
@@ -1543,7 +1549,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Real-Time Order Pipeline</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Cashier &amp; Kitchen Preparation Board</h2>
             </div>
-            <button type="button" onclick="EB.setView('pos')" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ New Counter Ticket</button>
+            <button type="button" data-click="setView" data-arg="pos" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-600 text-white hover:bg-amber-500">+ New Counter Ticket</button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
@@ -1576,8 +1582,8 @@
                                     }).join('')}
                                 </ul>
                                 <div class="flex items-center justify-between gap-2 text-xs pt-1">
-                                    <button type="button" onclick="EB.openReceipt(${o.id})" class="text-stone-500 hover:text-amber-600 font-semibold underline">Receipt (${fmtUSD(totals.grand)})</button>
-                                    ${col.btnLabel ? `<button type="button" onclick="EB.advanceOrderStatus(${o.id})" class="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-600 transition whitespace-nowrap">${col.btnLabel}</button>` : ''}
+                                    <button type="button" data-click="openReceipt" data-arg="${o.id}" class="text-stone-500 hover:text-amber-600 font-semibold underline">Receipt (${fmtUSD(totals.grand)})</button>
+                                    ${col.btnLabel ? `<button type="button" data-click="advanceOrderStatus" data-arg="${o.id}" class="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-600 transition whitespace-nowrap">${col.btnLabel}</button>` : ''}
                                 </div>
                             </div>`;
                         }).join('') : `<div class="py-10 text-center text-xs text-stone-400">No tickets in ${col.status}</div>`}
@@ -1593,7 +1599,7 @@
             return `
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <h3 class="font-bold text-lg">Menu Catalog (${state.db.products.length} items)</h3>
-                    <button type="button" onclick="EB.openProductModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Menu Item</button>
+                    <button type="button" data-click="openProductModal" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Menu Item</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
@@ -1626,14 +1632,14 @@
                                     <td class="py-3 px-3 text-right font-semibold">${fmtUSD(p.price)}</td>
                                     <td class="py-3 px-3">
                                         <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick="EB.adjustStock(${p.id}, -5)" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">-5</button>
+                                            <button type="button" data-click="adjustStock" data-arg="${p.id}" data-arg2="-5" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">-5</button>
                                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${stockCls}">${p.stock}</span>
-                                            <button type="button" onclick="EB.adjustStock(${p.id}, 5)" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">+5</button>
+                                            <button type="button" data-click="adjustStock" data-arg="${p.id}" data-arg2="5" class="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs font-bold">+5</button>
                                         </div>
                                     </td>
                                     <td class="py-3 pl-3 text-right whitespace-nowrap space-x-1.5">
-                                        <button type="button" onclick="EB.openProductModal(${p.id})" class="px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">Edit</button>
-                                        <button type="button" onclick="EB.deleteProduct(${p.id})" class="px-3 py-1 rounded-full text-xs font-semibold border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">Delete</button>
+                                        <button type="button" data-click="openProductModal" data-arg="${p.id}" class="px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">Edit</button>
+                                        <button type="button" data-click="deleteProduct" data-arg="${p.id}" class="px-3 py-1 rounded-full text-xs font-semibold border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">Delete</button>
                                     </td>
                                 </tr>`;
                             }).join('')}
@@ -1646,7 +1652,7 @@
             return `
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-bold text-lg">Categories (${state.db.categories.length})</h3>
-                    <button type="button" onclick="EB.openCategoryModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Category</button>
+                    <button type="button" data-click="openCategoryModal" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Category</button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     ${state.db.categories.map(c => {
@@ -1658,8 +1664,8 @@
                                 <p class="text-xs text-stone-500 mt-1">${esc(c.description)}</p>
                             </div>
                             <div class="flex gap-1.5 shrink-0">
-                                <button type="button" onclick="EB.openCategoryModal(${c.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
-                                <button type="button" onclick="EB.deleteCategory(${c.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
+                                <button type="button" data-click="openCategoryModal" data-arg="${c.id}" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
+                                <button type="button" data-click="deleteCategory" data-arg="${c.id}" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
                             </div>
                         </div>`;
                     }).join('')}
@@ -1670,7 +1676,7 @@
             return `
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-bold text-lg">Registered Customers (${state.db.customers.length})</h3>
-                    <button type="button" onclick="EB.openCustomerModal()" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Customer</button>
+                    <button type="button" data-click="openCustomerModal" class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">+ Add Customer</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
@@ -1694,8 +1700,8 @@
                                     <td class="py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-bold">${custOrders.length}</span></td>
                                     <td class="py-3 text-right font-semibold">${fmtUSD(spend)}</td>
                                     <td class="py-3 text-right space-x-1.5 whitespace-nowrap">
-                                        <button type="button" onclick="EB.openCustomerModal(${c.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
-                                        <button type="button" onclick="EB.deleteCustomer(${c.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
+                                        <button type="button" data-click="openCustomerModal" data-arg="${c.id}" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Edit</button>
+                                        <button type="button" data-click="deleteCustomer" data-arg="${c.id}" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
                                     </td>
                                 </tr>`;
                             }).join('')}
@@ -1707,7 +1713,7 @@
         return `
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-bold text-lg">All Orders Ledger (${state.db.orders.length})</h3>
-                <button type="button" onclick="EB.setView('pos')" class="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-semibold">+ Create POS Order</button>
+                <button type="button" data-click="setView" data-arg="pos" class="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-semibold">+ Create POS Order</button>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
@@ -1730,15 +1736,15 @@
                                 <td class="py-3 text-xs">${esc(o.order_date)}</td>
                                 <td class="py-3 font-medium">${esc(getCustomer(o.customer_id).name)}</td>
                                 <td class="py-3">
-                                    <select aria-label="Order status for ${esc(o.order_no)}" onchange="EB.setOrderStatus(${o.id}, this.value)"
+                                    <select aria-label="Order status for ${esc(o.order_no)}" data-change="setOrderStatus" data-arg="${o.id}"
                                             class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                                         ${['Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                                     </select>
                                 </td>
                                 <td class="py-3 text-right font-bold">${fmtUSD(totals.grand)}</td>
                                 <td class="py-3 text-right space-x-1.5 whitespace-nowrap">
-                                    <button type="button" onclick="EB.openReceipt(${o.id})" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Receipt</button>
-                                    <button type="button" onclick="EB.deleteOrder(${o.id})" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
+                                    <button type="button" data-click="openReceipt" data-arg="${o.id}" class="px-3 py-1 rounded-full text-xs border border-stone-300 dark:border-stone-700">Receipt</button>
+                                    <button type="button" data-click="deleteOrder" data-arg="${o.id}" class="px-3 py-1 rounded-full text-xs border border-red-300 text-red-600">Delete</button>
                                 </td>
                             </tr>`;
                         }).join('')}
@@ -1759,7 +1765,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Store Management · Overview</span>
                 <h2 class="font-serif-display text-2xl sm:text-3xl font-bold">Admin Studio &amp; Analytics</h2>
             </div>
-            <button type="button" onclick="EB.resetDemo()" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">
+            <button type="button" data-click="resetDemo" class="w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:border-amber-500">
                 ↺ Reset Demo Dataset
             </button>
         </div>
@@ -1813,7 +1819,7 @@
                     const cls = state.adminTab === t.id
                         ? 'bg-stone-900 dark:bg-amber-600 text-white'
                         : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
-                    return `<button type="button" onclick="EB.setAdminTab('${t.id}')" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${cls}">${t.label}</button>`;
+                    return `<button type="button" data-click="setAdminTab" data-arg="${t.id}" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${cls}">${t.label}</button>`;
                 }).join('')}
             </div>
             ${renderAdminTabContent()}
@@ -1910,7 +1916,7 @@
         document.getElementById('customizerModalBody').innerHTML = `
             <div class="relative h-52 bg-stone-200 dark:bg-stone-800">
                 <img src="${esc(safeImageUrl(p.image_url))}" alt="${esc(p.name)}" class="w-full h-full object-cover">
-                <button type="button" aria-label="Close customizer" onclick="EB.closeCustomizer()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white font-bold">✕</button>
+                <button type="button" aria-label="Close customizer" data-click="closeCustomizer" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white font-bold">✕</button>
             </div>
             <div class="p-6 space-y-4">
                 <div class="flex items-start justify-between gap-3">
@@ -1931,7 +1937,7 @@
                             { v: 'Large', l: 'Large 16oz (+$1.00)' }
                         ].map(o => {
                             const cls = c.size === o.v ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
-                            return `<button type="button" onclick="EB.updateCustomizerField('size', '${o.v}')" class="py-2.5 px-3 rounded-xl text-xs font-semibold border ${cls}">${o.l}</button>`;
+                            return `<button type="button" data-click="updateCustomizerField" data-arg="size" data-arg2="${o.v}" class="py-2.5 px-3 rounded-xl text-xs font-semibold border ${cls}">${o.l}</button>`;
                         }).join('')}
                     </div>
                 </div>
@@ -1941,7 +1947,7 @@
                         ${['Whole Milk', 'Oat Milk', 'Almond Milk', 'Skim Milk'].map(m => {
                             const cls = c.milk === m ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
                             const extra = (m === 'Oat Milk' || m === 'Almond Milk') ? ' (+$0.75)' : '';
-                            return `<button type="button" onclick="EB.updateCustomizerField('milk', '${m}')" class="py-2 px-3 rounded-xl text-xs font-semibold border ${cls}">${m}${extra}</button>`;
+                            return `<button type="button" data-click="updateCustomizerField" data-arg="milk" data-arg2="${m}" class="py-2 px-3 rounded-xl text-xs font-semibold border ${cls}">${m}${extra}</button>`;
                         }).join('')}
                     </div>
                 </div>
@@ -1950,7 +1956,7 @@
                     <div class="grid grid-cols-3 gap-2">
                         ${['100% Regular', '70% Less Sweet', '0% Unsweetened'].map(s => {
                             const cls = c.sweetness === s ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
-                            return `<button type="button" onclick="EB.updateCustomizerField('sweetness', '${s}')" class="py-2 px-2 rounded-xl text-[11px] font-semibold border ${cls}">${s}</button>`;
+                            return `<button type="button" data-click="updateCustomizerField" data-arg="sweetness" data-arg2="${s}" class="py-2 px-2 rounded-xl text-[11px] font-semibold border ${cls}">${s}</button>`;
                         }).join('')}
                     </div>
                 </div>` : `
@@ -1959,27 +1965,98 @@
                     <div class="grid grid-cols-2 gap-2">
                         ${['Warmed', 'Room Temp'].map(s => {
                             const cls = c.size === s ? 'bg-stone-900 dark:bg-amber-600 text-white border-transparent' : 'border-stone-200 dark:border-stone-700';
-                            return `<button type="button" onclick="EB.updateCustomizerField('size', '${s}')" class="py-2.5 rounded-xl text-xs font-semibold border ${cls}">${s}</button>`;
+                            return `<button type="button" data-click="updateCustomizerField" data-arg="size" data-arg2="${s}" class="py-2.5 rounded-xl text-xs font-semibold border ${cls}">${s}</button>`;
                         }).join('')}
                     </div>
                 </div>`}
 
                 <div>
                     <input type="text" aria-label="Optional barista note" placeholder="Optional barista note (e.g. extra hot, cinnamon dust)..."
-                           value="${esc(c.note)}" oninput="EB.updateCustomizerField('note', this.value)"
+                           value="${esc(c.note)}" data-input="updateCustomizerField" data-arg="note"
                            class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                 </div>
 
                 <div class="flex items-center justify-between gap-3 pt-2">
                     <div class="flex items-center gap-2 border border-stone-200 dark:border-stone-700 rounded-xl px-2 py-1.5">
-                        <button type="button" onclick="EB.stepCustomizerQty(-1)" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">-</button>
+                        <button type="button" data-click="stepCustomizerQty" data-arg="-1" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">-</button>
                         <span class="w-6 text-center font-bold text-sm">${c.qty}</span>
-                        <button type="button" onclick="EB.stepCustomizerQty(1)" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">+</button>
+                        <button type="button" data-click="stepCustomizerQty" data-arg="1" class="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 font-bold">+</button>
                     </div>
-                    <button type="button" onclick="EB.confirmCustomizerAdd()" class="flex-1 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
+                    <button type="button" data-click="confirmCustomizerAdd" class="flex-1 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
                         Add to Cart · ${fmtUSD(total)}
                     </button>
                 </div>
+            </div>`;
+    }
+
+    function renderCartCustomerFields(prefillName, prefillEmail, prefillPhone) {
+        if (state.cartMeta.customerMode === 'new') {
+            return `
+                <div class="space-y-2">
+                    <input id="guestNameInput" aria-label="Your Name" type="text" value="${esc(prefillName)}" placeholder="Your Name * (e.g. Jordan Lee)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="guestEmailInput" aria-label="Email Address" type="email" value="${esc(prefillEmail)}" placeholder="Email (optional)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <input id="guestPhoneInput" aria-label="Phone Number" type="text" value="${esc(prefillPhone)}" placeholder="Phone (optional)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    </div>
+                </div>`;
+        }
+        const optionsHtml = state.db.customers.map(c => {
+            const sel = Number(state.cartMeta.customerId) === Number(c.id) ? 'selected' : '';
+            return `<option value="${c.id}" ${sel}>${esc(c.name)} (${esc(c.email)})</option>`;
+        }).join('');
+        return `
+            <select aria-label="Select sample customer" data-change="setCartMeta" data-arg="customerId"
+                    class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                ${optionsHtml}
+            </select>`;
+    }
+
+    function renderCartCheckoutSection(prefillName, prefillEmail, prefillPhone) {
+        const isNewMode = state.cartMeta.customerMode === 'new';
+        const nextMode = isNewMode ? 'existing' : 'new';
+        const toggleLabel = isNewMode ? 'Or pick sample customer' : '+ Type my own name';
+        const typeButtons = ['Dine-In', 'Takeaway'].map(t => {
+            const cls = state.cartMeta.type === t ? 'bg-amber-600 text-white border-amber-600' : 'border-stone-200 dark:border-stone-700';
+            return `<button type="button" data-click="setCartMeta" data-arg="type" data-arg2="${t}" class="py-2 rounded-xl text-xs font-semibold border ${cls}">${t}</button>`;
+        }).join('');
+
+        return `
+            <div class="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
+                <div class="flex gap-2">
+                    <input id="promoInput" aria-label="Promo code" type="text" placeholder="Promo code (EMBER10 / BREW15)" value="${esc(state.cartMeta.promoCode)}"
+                           class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs uppercase bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                    <button type="button" data-click="applyPromo" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-stone-700 text-white shrink-0">Apply</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">${typeButtons}</div>
+
+                <div>
+                    <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                        <span>Name for This Order</span>
+                        <button type="button" data-click="setCartMeta" data-arg="customerMode" data-arg2="${nextMode}" class="text-amber-600 underline">
+                            ${toggleLabel}
+                        </button>
+                    </div>
+                    ${renderCartCustomerFields(prefillName, prefillEmail, prefillPhone)}
+                </div>
+            </div>`;
+    }
+
+    function renderCartSummaryFooter(subtotal, discount, tax, grand) {
+        const discountRow = discount > 0
+            ? `<div class="flex justify-between text-emerald-600 font-medium"><span>Promo (${esc(state.cartMeta.promoCode)})</span><span>- ${fmtUSD(discount)}</span></div>`
+            : '';
+        return `
+            <div class="p-5 border-t border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900 space-y-1.5 text-xs">
+                <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtUSD(subtotal)}</span></div>
+                ${discountRow}
+                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtUSD(tax)}</span></div>
+                <div class="flex justify-between text-base font-bold pt-1.5 border-t border-stone-200 dark:border-stone-800">
+                    <span>Grand Total (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtUSD(grand)}</span>
+                </div>
+                <button type="button" data-click="submitStoreCheckout" class="w-full mt-3 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
+                    Place Order &rarr; Send to Cashier · ${fmtUSD(grand)}
+                </button>
             </div>`;
     }
 
@@ -1990,9 +2067,31 @@
         const tax = taxable * 0.08;
         const grand = taxable + tax;
 
-        const prefillName = state.cartMeta.guestName || (state.session.role === 'customer' ? state.session.name : '');
-        const prefillEmail = state.cartMeta.guestEmail || (state.session.role === 'customer' ? state.session.email : '');
-        const prefillPhone = state.cartMeta.guestPhone || (state.session.role === 'customer' ? state.session.phone : '');
+        const isCust = state.session.role === 'customer';
+        const prefillName = state.cartMeta.guestName || (isCust ? state.session.name : '');
+        const prefillEmail = state.cartMeta.guestEmail || (isCust ? state.session.email : '');
+        const prefillPhone = state.cartMeta.guestPhone || (isCust ? state.session.phone : '');
+        const hasItems = state.cart.length > 0;
+        const cartItemsHtml = hasItems ? state.cart.map((item, idx) => `
+            <div class="flex gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/60 dark:border-stone-800">
+                <img src="${esc(safeImageUrl(item.image_url))}" alt="${esc(item.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0">
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold text-sm truncate">${esc(item.name)}</div>
+                    <div class="text-[11px] text-stone-500 mb-2">${esc(item.options)}</div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-click="stepCartItem" data-arg="${idx}" data-arg2="-1" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">-</button>
+                            <span class="text-xs font-bold w-5 text-center">${item.quantity}</span>
+                            <button type="button" data-click="stepCartItem" data-arg="${idx}" data-arg2="1" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">+</button>
+                        </div>
+                        <span class="font-bold text-xs text-amber-600 dark:text-amber-400">${fmtUSD(item.unit_price * item.quantity)}</span>
+                    </div>
+                </div>
+            </div>
+        `).join('') : `<div class="py-16 text-center text-sm text-stone-400">Your cart is empty. Add specialty coffee or pastries from the menu!</div>`;
+
+        const checkoutHtml = hasItems ? renderCartCheckoutSection(prefillName, prefillEmail, prefillPhone) : '';
+        const footerHtml = hasItems ? renderCartSummaryFooter(subtotal, discount, tax, grand) : '';
 
         document.getElementById('cartDrawerBody').innerHTML = `
             <div class="flex items-center justify-between p-5 border-b border-stone-200 dark:border-stone-800">
@@ -2000,86 +2099,21 @@
                     <h3 class="font-serif-display text-xl font-bold">Your Order Cart</h3>
                     <p class="text-xs text-stone-500">${state.cart.reduce((s, i) => s + i.quantity, 0)} item(s) selected</p>
                 </div>
-                <button type="button" aria-label="Close cart" onclick="EB.toggleCart(false)" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
+                <button type="button" aria-label="Close cart" data-click="toggleCart" data-arg="false" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold">✕</button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-5 space-y-4">
-                ${state.cart.length ? state.cart.map((item, idx) => `
-                    <div class="flex gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/60 dark:border-stone-800">
-                        <img src="${esc(safeImageUrl(item.image_url))}" alt="${esc(item.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0">
-                        <div class="flex-1 min-w-0">
-                            <div class="font-bold text-sm truncate">${esc(item.name)}</div>
-                            <div class="text-[11px] text-stone-500 mb-2">${esc(item.options)}</div>
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-1.5">
-                                    <button type="button" onclick="EB.stepCartItem(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">-</button>
-                                    <span class="text-xs font-bold w-5 text-center">${item.quantity}</span>
-                                    <button type="button" onclick="EB.stepCartItem(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 text-xs font-bold">+</button>
-                                </div>
-                                <span class="font-bold text-xs text-amber-600 dark:text-amber-400">${fmtUSD(item.unit_price * item.quantity)}</span>
-                            </div>
-                        </div>
-                    </div>
-                `).join('') : `<div class="py-16 text-center text-sm text-stone-400">Your cart is empty. Add specialty coffee or pastries from the menu!</div>`}
-
-                ${state.cart.length ? `
-                <div class="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
-                    <div class="flex gap-2">
-                        <input id="promoInput" aria-label="Promo code" type="text" placeholder="Promo code (EMBER10 / BREW15)" value="${esc(state.cartMeta.promoCode)}"
-                               class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs uppercase bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                        <button type="button" onclick="EB.applyPromo()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-900 dark:bg-stone-700 text-white shrink-0">Apply</button>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2">
-                        ${['Dine-In', 'Takeaway'].map(t => {
-                            const cls = state.cartMeta.type === t ? 'bg-amber-600 text-white border-amber-600' : 'border-stone-200 dark:border-stone-700';
-                            return `<button type="button" onclick="EB.setCartMeta('type', '${t}')" class="py-2 rounded-xl text-xs font-semibold border ${cls}">${t}</button>`;
-                        }).join('')}
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
-                            <span>Name for This Order</span>
-                            <button type="button" onclick="EB.setCartMeta('customerMode', '${state.cartMeta.customerMode === 'new' ? 'existing' : 'new'}')" class="text-amber-600 underline">
-                                ${state.cartMeta.customerMode === 'new' ? 'Or pick sample customer' : '+ Type my own name'}
-                            </button>
-                        </div>
-                        ${state.cartMeta.customerMode === 'new' ? `
-                            <div class="space-y-2">
-                                <input id="guestNameInput" aria-label="Your Name" type="text" value="${esc(prefillName)}" placeholder="Your Name * (e.g. Jordan Lee)" class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                <div class="grid grid-cols-2 gap-2">
-                                    <input id="guestEmailInput" aria-label="Email Address" type="email" value="${esc(prefillEmail)}" placeholder="Email (optional)" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                    <input id="guestPhoneInput" aria-label="Phone Number" type="text" value="${esc(prefillPhone)}" placeholder="Phone (optional)" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                </div>
-                            </div>
-                        ` : `
-                            <select aria-label="Select sample customer" onchange="EB.setCartMeta('customerId', this.value)"
-                                    class="w-full px-3 py-2.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
-                                ${state.db.customers.map(c => `<option value="${c.id}" ${Number(state.cartMeta.customerId) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.email)})</option>`).join('')}
-                            </select>
-                        `}
-                    </div>
-                </div>` : ''}
+                ${cartItemsHtml}
+                ${checkoutHtml}
             </div>
 
-            ${state.cart.length ? `
-            <div class="p-5 border-t border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900 space-y-1.5 text-xs">
-                <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${fmtUSD(subtotal)}</span></div>
-                ${discount > 0 ? `<div class="flex justify-between text-emerald-600 font-medium"><span>Promo (${esc(state.cartMeta.promoCode)})</span><span>- ${fmtUSD(discount)}</span></div>` : ''}
-                <div class="flex justify-between text-stone-500"><span>Tax (8%)</span><span>${fmtUSD(tax)}</span></div>
-                <div class="flex justify-between text-base font-bold pt-1.5 border-t border-stone-200 dark:border-stone-800">
-                    <span>Grand Total (USD)</span><span class="text-amber-600 dark:text-amber-400">${fmtUSD(grand)}</span>
-                </div>
-                <button type="button" onclick="EB.submitStoreCheckout()" class="w-full mt-3 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg transition">
-                    Place Order &rarr; Send to Cashier · ${fmtUSD(grand)}
-                </button>
-            </div>` : ''}
+            ${footerHtml}
         `;
     }
 
     function renderReceiptStepControl(orderId, staffCanAdvance, currentIdx, lastIdx) {
         if (staffCanAdvance && currentIdx < lastIdx) {
-            return `<button type="button" onclick="EB.advanceOrderStatus(${orderId})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] shrink-0">Advance Step &rarr;</button>`;
+            return `<button type="button" data-click="advanceOrderStatus" data-arg="${orderId}" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] shrink-0">Advance Step &rarr;</button>`;
         }
         if (currentIdx === lastIdx) {
             return `<span class="text-emerald-600">Served ✓</span>`;
@@ -2103,7 +2137,7 @@
                         <h3 class="font-serif-display text-2xl font-bold">${esc(order.order_no)}</h3>
                         <p class="text-xs text-stone-500">${esc(order.order_date)} · ${esc(order.type || 'Dine-In')} · Paid via ${esc(order.payment || 'Card')}</p>
                     </div>
-                    <button type="button" aria-label="Close receipt" onclick="EB.closeReceipt()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold print:hidden">✕</button>
+                    <button type="button" aria-label="Close receipt" data-click="closeReceipt" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 font-bold print:hidden">✕</button>
                 </div>
 
                 ${order.status === 'Cancelled' ? `<div class="p-3 rounded-xl bg-red-500/15 text-red-600 text-xs font-bold text-center">Order Cancelled</div>` : `
@@ -2150,8 +2184,8 @@
                 </div>
 
                 <div class="flex gap-2 pt-2 print:hidden">
-                    <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Print Receipt</button>
-                    <button type="button" onclick="EB.closeReceipt()" class="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white text-xs font-semibold">Done</button>
+                    <button type="button" data-click="printPage" class="flex-1 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Print Receipt</button>
+                    <button type="button" data-click="closeReceipt" class="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-amber-600 text-white text-xs font-semibold">Done</button>
                 </div>
             </div>`;
     }
@@ -2165,7 +2199,7 @@
             const p = state.editingProduct;
             body.innerHTML = `
                 <h3 class="font-serif-display text-xl font-bold mb-4">${p.id ? 'Edit Menu Item' : 'Add Menu Item'}</h3>
-                <form onsubmit="EB.saveProductForm(event)" class="space-y-3 text-xs sm:text-sm">
+                <form data-submit="saveProductForm" class="space-y-3 text-xs sm:text-sm">
                     <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-stone-50 dark:bg-stone-800">
                         <img id="modalImgPreview" src="${esc(safeImageUrl(p.image_url))}" alt="Preview" class="w-16 h-16 rounded-xl object-cover">
                         <div class="text-xs text-stone-500">Paste any Unsplash or HTTPS image URL below to preview live.</div>
@@ -2182,7 +2216,7 @@
                         <input name="stock" aria-label="Stock quantity" type="number" placeholder="Stock *" value="${esc(p.stock)}" required class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     </div>
                     <input name="image_url" aria-label="Image URL" type="url" placeholder="https://images.unsplash.com/..." value="${esc(p.image_url || '')}"
-                           oninput="if(this.value) document.getElementById('modalImgPreview').src = this.value"
+                           data-input="previewModalImg"
                            class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     <textarea name="description" aria-label="Description" rows="2" placeholder="Flavor notes & description..." class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">${esc(p.description || '')}</textarea>
                     <label class="flex items-center gap-2 text-xs">
@@ -2190,7 +2224,7 @@
                         <span>Enable beverage size, milk &amp; sweetness customizer</span>
                     </label>
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="EB.closeCrudModal()" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
+                        <button type="button" data-click="closeCrudModal" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
                         <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Item</button>
                     </div>
                 </form>`;
@@ -2198,11 +2232,11 @@
             const c = state.editingCategory;
             body.innerHTML = `
                 <h3 class="font-serif-display text-xl font-bold mb-4">${c.id ? 'Edit Category' : 'Add Category'}</h3>
-                <form onsubmit="EB.saveCategoryForm(event)" class="space-y-3 text-sm">
+                <form data-submit="saveCategoryForm" class="space-y-3 text-sm">
                     <input name="name" aria-label="Category Name" placeholder="Category Name *" value="${esc(c.name)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     <textarea name="description" aria-label="Category Description" rows="3" placeholder="Category description *" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">${esc(c.description)}</textarea>
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="EB.closeCrudModal()" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
+                        <button type="button" data-click="closeCrudModal" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
                         <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Category</button>
                     </div>
                 </form>`;
@@ -2210,12 +2244,12 @@
             const c = state.editingCustomer;
             body.innerHTML = `
                 <h3 class="font-serif-display text-xl font-bold mb-4">${c.id ? 'Edit Customer' : 'Register Customer'}</h3>
-                <form onsubmit="EB.saveCustomerForm(event)" class="space-y-3 text-sm">
+                <form data-submit="saveCustomerForm" class="space-y-3 text-sm">
                     <input name="name" aria-label="Customer Full Name" placeholder="Full Name *" value="${esc(c.name)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     <input name="email" aria-label="Customer Email" type="email" placeholder="Email Address *" value="${esc(c.email)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     <input name="phone" aria-label="Customer Phone" placeholder="Phone Number *" value="${esc(c.phone)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="EB.closeCrudModal()" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
+                        <button type="button" data-click="closeCrudModal" class="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold">Cancel</button>
                         <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Customer</button>
                     </div>
                 </form>`;
@@ -2245,5 +2279,72 @@
         renderMain();
     }
 
-    document.addEventListener('DOMContentLoaded', renderAll);
+    function parseScalar(val) {
+        if (val === undefined) return undefined;
+        if (val === 'true') return true;
+        if (val === 'false') return false;
+        if (/^-?\d+$/.test(val)) return Number.parseInt(val, 10);
+        return val;
+    }
+
+    function dispatchClick(el) {
+        const fn = el.dataset.click;
+        if (fn === 'printPage') {
+            globalThis.print();
+            return;
+        }
+        if (typeof globalThis.EB[fn] !== 'function') return;
+        const hasArg1 = el.dataset.arg !== undefined;
+        const hasArg2 = el.dataset.arg2 !== undefined;
+        if (hasArg2) {
+            globalThis.EB[fn](parseScalar(el.dataset.arg), parseScalar(el.dataset.arg2));
+        } else if (hasArg1) {
+            globalThis.EB[fn](parseScalar(el.dataset.arg));
+        } else {
+            globalThis.EB[fn]();
+        }
+    }
+
+    function dispatchFieldEvent(fn, el) {
+        if (fn === 'previewModalImg') {
+            const img = document.getElementById('modalImgPreview');
+            if (img && el.value) img.src = safeImageUrl(el.value);
+            return;
+        }
+        if (typeof globalThis.EB[fn] !== 'function') return;
+        const value = el.dataset.bool === '1' ? Boolean(el.checked) : el.value;
+        if (el.dataset.arg !== undefined) {
+            globalThis.EB[fn](parseScalar(el.dataset.arg), value);
+        } else {
+            globalThis.EB[fn](value);
+        }
+    }
+
+    function bindDelegatedEvents() {
+        document.addEventListener('click', (event) => {
+            const target = event.target?.closest?.('[data-click]');
+            if (target) dispatchClick(target);
+        });
+        document.addEventListener('input', (event) => {
+            const target = event.target?.closest?.('[data-input]');
+            if (target) dispatchFieldEvent(target.dataset.input, target);
+        });
+        document.addEventListener('change', (event) => {
+            const target = event.target?.closest?.('[data-change]');
+            if (target) dispatchFieldEvent(target.dataset.change, target);
+        });
+        document.addEventListener('submit', (event) => {
+            const target = event.target?.closest?.('[data-submit]');
+            if (!target) return;
+            const fn = target.dataset.submit;
+            if (typeof globalThis.EB[fn] === 'function') {
+                globalThis.EB[fn](event);
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        bindDelegatedEvents();
+        renderAll();
+    });
 })();
