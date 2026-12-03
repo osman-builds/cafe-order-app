@@ -808,8 +808,8 @@
                  class="absolute inset-0 w-full h-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-r from-stone-950/95 via-stone-950/80 to-stone-950/40"></div>
 
-            <div class="relative z-10 px-6 py-12 sm:px-12 sm:py-16 lg:py-20 grid lg:grid-cols-12 gap-8 items-center">
-                <div class="lg:col-span-7 text-white">
+            <div class="relative z-10 px-6 py-12 sm:px-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-7 min-w-0 eb-grid-child text-white">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wide uppercase mb-5">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         Specialty Café Open · Order Ahead &amp; Table Service
@@ -833,7 +833,7 @@
                     </div>
                 </div>
 
-                <div class="lg:col-span-5">
+                <div class="lg:col-span-5 min-w-0 eb-grid-child">
                     <div class="rounded-3xl bg-white/10 backdrop-blur-xl border border-white/15 p-6 text-white shadow-2xl">
                         <div class="flex items-center justify-between mb-4">
                             <span class="text-xs uppercase tracking-wider text-amber-300 font-bold">House Perks &amp; Promo Codes</span>
@@ -921,11 +921,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-6">
+            <div class="flex items-center gap-2 overflow-x-auto max-w-full pb-3 mb-6">
                 ${catPills}
             </div>
 
-            <div id="storeProductGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div id="storeProductGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 ${renderStoreGridHTML()}
             </div>
         </section>`;
@@ -1079,14 +1079,14 @@
                    class="px-4 py-2 rounded-2xl text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 w-full sm:w-64">
         </div>
 
-        <div class="grid lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-8">
-                <div class="flex gap-2 overflow-x-auto pb-3 mb-3">${tabs}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-8 min-w-0 eb-grid-child">
+                <div class="flex gap-2 overflow-x-auto max-w-full pb-3 mb-3">${tabs}</div>
                 <div id="posProductGrid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
                     ${renderPosGridHTML()}
                 </div>
             </div>
-            <div id="posTicketPanel" class="lg:col-span-4 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 shadow-lg sticky top-24 flex flex-col">
+            <div id="posTicketPanel" class="lg:col-span-4 min-w-0 eb-grid-child rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 shadow-lg lg:sticky lg:top-24 flex flex-col">
                 ${renderPosTicketHTML()}
             </div>
         </div>`;
@@ -1349,14 +1349,14 @@
             </div>
         </div>
 
-        <div class="grid lg:grid-cols-12 gap-5 mb-8">
-            <div class="lg:col-span-5 p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-8">
+            <div class="lg:col-span-5 min-w-0 eb-grid-child p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                 <h3 class="font-bold text-sm mb-3">Sales Revenue by Category</h3>
                 <div class="h-60 flex items-center justify-center">
                     <canvas id="categoryRevenueChart"></canvas>
                 </div>
             </div>
-            <div class="lg:col-span-7 p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+            <div class="lg:col-span-7 min-w-0 eb-grid-child p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                 <h3 class="font-bold text-sm mb-3">Top-Selling Menu Items (Units Sold)</h3>
                 <div class="h-60">
                     <canvas id="topProductsChart"></canvas>
@@ -1364,8 +1364,8 @@
             </div>
         </div>
 
-        <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
-            <div class="flex gap-2 overflow-x-auto pb-4 mb-4 border-b border-stone-200 dark:border-stone-800">
+        <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 sm:p-6 min-w-0 max-w-full overflow-hidden">
+            <div class="flex gap-2 overflow-x-auto max-w-full pb-4 mb-4 border-b border-stone-200 dark:border-stone-800">
                 ${[
                     { id: 'products', label: `Products (${state.db.products.length})` },
                     { id: 'orders', label: `Orders (${state.db.orders.length})` },
